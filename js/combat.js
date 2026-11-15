@@ -39,6 +39,7 @@ function updateCombat_(now,dt){
   const sec=Math.min(dt||16,50)/1000,[ppx,ppy]=footPx_(X.p.fx,X.p.fy);
   X.mons.forEach(m=>{if(!m.dead)updateMon_(m,now,sec,ppx,ppy)});
   if(X.attackHeld)swing_(now);
+  resolveSwing_(now);
   updateCoins_(now,sec);updateRespawns_(now);updateAmbush_(now);
   combatContact_(now);
 }
@@ -152,19 +153,21 @@ function spawnTestMon_(tier){
 /* ฟันดาบ · เกราะ · ตาย · เหรียญ · เกิดใหม่                                    */
 /* ====================================================================== */
 const COIN_PULL_TILES=2.5;   // เหรียญดูดเข้าหาผู้เล่นในระยะนี้ (ช่อง)
-const SWING_MS=330,SWING_REPEAT_MS=380,SWING_RADIUS=22,RESPAWN_MS=25000;
+const SWING_MS=330,SWING_REPEAT_MS=380,SWING_HIT_MS=165,RESPAWN_MS=25000;   // ดาบลงที่เฟรมที่ 4 จาก 6 (55 ms/เฟรม)
 // ปุ่ม A / Space / J: มีคน/ของให้คุยตรงหน้า → คุย · ไม่มี → ฟัน
 function actionButton_(){if(!X||X.busy)return;if(interact_())return;swing_(performance.now())}
 function swing_(now){
   if(!X||X.busy)return;
   const p=X.p;if(now<(p.nextSwing||0))return;
   p.swingUntil=now+SWING_MS;p.swingAt=now;p.nextSwing=now+SWING_REPEAT_MS;
-  // ฟันซ้าย/ขวาตามที่หัน · ถ้ากดขึ้น/ลงอยู่ ฟันขึ้น/ลง
-  const mv=exInput_(),dir=Math.abs(mv.y)>Math.abs(mv.x)&&mv.y?(mv.y<0?"up":"down"):(p._face||(p.dir==="left"?"left":"right"));
-  p.swingDir=dir;
-  const [ox,oy]=footPx_(p.fx,p.fy),cy=oy-6;
-  const dmg=swordDmg_(effAtk())*(X.powerUntil>now?2:1);
-  X.mons.forEach(m=>{if(m.dead)return;const [mx,my]=footPx_(m.fx,m.fy);if(inArc_(ox,cy,dir,mx,my-6,SWING_RADIUS))hitMon_(m,dmg,p.fx,p.fy,now,false)});
+  // ท่าฟันในภาพเหวี่ยงไปทางที่หัน (ซ้าย/ขวา) เท่านั้น → ดาบโดนตามที่เห็น และโดนตอนดาบลงจริง ไม่ใช่ตอนกดปุ่ม
+  p.pendingHit={at:now+SWING_HIT_MS,face:p._face||(p.dir==="left"?"left":"right")};
+}
+function resolveSwing_(now){
+  const p=X.p,h=p.pendingHit;if(!h||now<h.at)return;
+  p.pendingHit=null;
+  const [ox,oy]=footPx_(p.fx,p.fy),dmg=swordDmg_(effAtk())*(X.powerUntil>now?2:1);
+  X.mons.slice().forEach(m=>{if(m.dead)return;const [mx,my]=footPx_(m.fx,m.fy);if(swordHits_(ox,oy,h.face,mx,my,m.tier===3?1.3:1))hitMon_(m,dmg,p.fx,p.fy,now,false)});
 }
 // คืน true ถ้ามอนตาย
 function hitMon_(m,dmg,fromFx,fromFy,now,breaksArmor){
@@ -249,7 +252,7 @@ function drawCanvasFx_(c,camX,camY,now){
     return true;
   });
 }
-// แถบเกราะ/HP เหนือหัวมอน + วงฟัน + เหรียญ
+// แถบเกราะ/HP เหนือหัวมอน + เหรียญ (รอยดาบมีอยู่ในภาพท่าฟันแล้ว)
 function drawCombatMarks_(c,camX,camY,now){
   X.mons.forEach(m=>{
     if(m.dead||(m.armor<=0&&m.hp>=m.maxHp))return;
@@ -258,11 +261,6 @@ function drawCombatMarks_(c,camX,camY,now){
     for(let i=0;i<m.armor;i++){const ax=x+17+i*6,ay=y-3;   // โล่เล็ก ๆ = เกราะ 1 ชั้น
       c.fillStyle="#181425";c.fillRect(ax-1,ay-1,7,8);c.fillStyle="#8b9bb4";c.fillRect(ax,ay,5,5);c.fillRect(ax+1,ay+5,3,1);c.fillStyle="#c0cbdc";c.fillRect(ax+1,ay+1,1,3)}
   });
-  const p=X.p;
-  if(p.swingAt&&now-p.swingAt<120&&now>=p.swingAt){   // วงฟันสีขาวให้เห็นว่าฟันไปทางไหน
-    const [ox,oy]=footPx_(p.fx,p.fy),a={right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2}[p.swingDir]||0,k=(now-p.swingAt)/120;
-    c.save();c.globalAlpha=0.85*(1-k);c.strokeStyle="#ffffff";c.lineWidth=3;c.beginPath();c.arc(ox-camX,oy-6-camY,SWING_RADIUS-4,a-1.1,a+1.1);c.stroke();c.restore();
-  }
   (X.coins||[]).forEach(cn=>{const x=Math.round(cn.wx-camX),y=Math.round(cn.wy-camY);
     c.fillStyle="#7a4a10";c.fillRect(x-2,y-2,5,5);c.fillStyle="#feae34";c.fillRect(x-2,y-1,5,3);c.fillRect(x-1,y-2,3,5);c.fillStyle="#fee761";c.fillRect(x-1,y-1,1,2)});
 }

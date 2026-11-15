@@ -69,10 +69,13 @@ function interactTargets_(fx,fy,dir){
   add(px,py);
   return out;
 }
-// อยู่ในระยะและอยู่ครึ่งด้านหน้าของทิศที่หัน
-function inArc_(ox,oy,dir,tx,ty,radiusPx){
-  const dx=tx-ox,dy=ty-oy;if(dx*dx+dy*dy>radiusPx*radiusPx)return false;
-  const [vx,vy]=DIR_V[dir]||[1,0];return dx*vx+dy*vy>=0;
+// พื้นที่ดาบเทียบกับเท้าผู้เล่น (วัดจากเฟรมฟันจริงของ soldier_attack01 × 1.5): ข้างหน้า 2–31 px · 23 px เหนือเท้าถึง 5 px ใต้เท้า
+// ตัวมอน: กว้าง 14 สูง 18 px เหนือเท้า (คูณขนาดตัว) · ดาบโดนเมื่อสองกล่องทับกัน
+const SWORD_BOX={x0:2,x1:31,y0:-23,y1:5};
+function swordHits_(ox,oy,face,mx,my,ms){
+  const s=ms||1,hw=7*s,hh=18*s,left=face==="left";
+  const sx0=left?ox-SWORD_BOX.x1:ox+SWORD_BOX.x0,sx1=left?ox-SWORD_BOX.x0:ox+SWORD_BOX.x1;
+  return mx+hw>sx0&&mx-hw<sx1&&my>oy+SWORD_BOX.y0&&my-hh<oy+SWORD_BOX.y1;
 }
 
 /* ---- ชั้นความแข็งแรง → เกราะ → ระดับโจทย์ ---- */
