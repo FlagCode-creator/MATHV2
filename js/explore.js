@@ -12,8 +12,8 @@ function ensureExplore_(){
   if(!save.explore)save.explore=newExploreState_();
   const e=save.explore;
   if(e.hp==null||e.hp>effMaxHp())e.hp=effMaxHp();
-  if(!e.armorKills)e.armorKills={A:0,B:0,C:0,D:0,E:0};   // เซฟเก่าไม่มีตัวนับมอนเกราะ
-  return e;
+  if(!EXPLORE_MAPS[e.map]){const sp=EXPLORE_MAPS.village.spawn;e.map="village";e.x=sp.x;e.y=sp.y}
+  return fillExplore_(e);   // เซฟเก่าไม่มีตัวนับมอนเกราะ / ป่าเศษส่วน / ของลับ
 }
 async function enterExplore(){
   SFX.click();
@@ -53,12 +53,16 @@ async function resumeExplore(){
   if(pend&&pend.defeated)X.mons=X.mons.filter(m=>m.id!==pend.defeated);
   showExplore_();
   if(pend&&pend.lost){
-    const sp=EXPLORE_MAPS.village.spawn;loadMap_("village",sp.x,sp.y,"up");resizeExplore_();updateExHud_();
-    await exSay_([{mood:"sad",text:"ไม่เป็นไรนะ ครูพาเธอกลับมาพักที่หมู่บ้านแล้ว HP เต็มแล้ว ลองอ่านวิธีคิดข้อที่พลาดแล้วค่อยไปสู้ใหม่"}]);
+    const h=homeSpawn_(e.map);loadMap_(h.map,h.x,h.y,"up");resizeExplore_();updateExHud_();
+    await exSay_([{mood:"sad",text:`ไม่เป็นไรนะ ครูพาเธอกลับมาพักที่${h.name}แล้ว HP เต็มแล้ว ลองอ่านวิธีคิดข้อที่พลาดแล้วค่อยไปสู้ใหม่`}]);
   }
-  if(pend&&pend.boss)await exSay_([{mood:"celebrate",text:"ปราบราชาสไลม์ตัวเลขได้แล้ว! ทุ่งหญ้าจำนวนกลับมาสงบสุข กลับไปรายงานครูที่หมู่บ้านนะ"}]);
+  if(pend&&pend.boss)await exSay_([{mood:"celebrate",text:X.mapId==="forest"?"ปราบต้นไม้ยักษ์พันส่วนได้แล้ว! ป่าเศษส่วนกลับมาร่มรื่นเหมือนเดิม ใช้ป้ายเดินทางหน้าป่ากลับไปรายงานครูที่หมู่บ้านได้เลย"
+    :"ปราบราชาสไลม์ตัวเลขได้แล้ว! ทุ่งหญ้าจำนวนกลับมาสงบสุข ทางเข้าป่าเศษส่วนฝั่งตะวันออกก็เปิดแล้วด้วย กลับไปรายงานครูที่หมู่บ้านก่อนนะ"}]);
   updateExHud_();
 }
+// จุดฟื้นเมื่อหมดแรง: ป่าและห้องลับ → หน้าป่า · ที่อื่น → หมู่บ้าน
+function homeSpawn_(mapId){const map=regionOf_(mapId).home;return {map,name:map==="forest"?"หน้าป่า":"หมู่บ้าน",...EXPLORE_MAPS[map].spawn}}
+const bossDone_=()=>!!regionState_(save.explore,X.mapId).bossDone;
 function nextZoneName_(z){const i="ABCDE".indexOf(z);return i<4?ZONE_NAMES["ABCDE"[i+1]]:"ลานบอส"}
 function exitExploreToMap(){closeExMenu();stopExplore_();goMap()}
 
@@ -88,6 +92,7 @@ function loadMap_(mapId,x,y,dir){
     X.mons.push({id:z.id+i,stage:z.stage,x:mx,y:my,fx:mx,fy:my,t:1,zone:z,next:performance.now()+rng(600,2000),
       tiny:"fm"+z.stage});
   }));
+  if(typeof objsInit_==="function")objsInit_();   // ปริศนาป่าและของซ่อน (วาดแยกจากพื้น)
   buildBase_();
   persist();
 }
@@ -97,41 +102,46 @@ function tileAt_(x,y){
   const ch=m.rows[y][x],e=save.explore;
   if(ch==="G"||ch==="b"){
     const gid=gateAt_(x,y);
-    if(gid)return e.open[gid]?(ch==="b"?"=":":"):ch;
+    if(gid)return gateOpen_(gid)?(ch==="b"?"=":":"):ch;
   }
   if(ch==="c"){const c=(m.chests||[]).find(c=>c.x===x&&c.y===y);if(c&&e.chests[c.id])return "C"}
   return ch;
 }
+function gateOpen_(gid){const g=(X.m.gates||{})[gid];return g&&g.byBoss?bossDone_():!!save.explore.open[gid]}
 function gateAt_(x,y){for(const [gid,g] of Object.entries(X.m.gates||{}))if(g.cells.some(([gx,gy])=>gx===x&&gy===y))return gid;return null}
 const inZone_=(z,x,y)=>x>=z.x0&&x<=z.x1&&y>=z.y0&&y<=z.y1;
-function blocked_(x,y){const t=tileAt_(x,y);return TILE_BLOCK.has(t)||t==="C"||!!(X.propCells&&X.propCells[x+","+y])}
+function blocked_(x,y){const t=tileAt_(x,y);return TILE_BLOCK.has(t)||t==="C"||!!(X.propCells&&X.propCells[x+","+y])||!!(X.solid&&X.solid[x+","+y])}
 function npcAt_(x,y){return X.npcs.find(n=>n.x===x&&n.y===y)}
 function monAt_(x,y){return X.mons.find(m=>m.x===x&&m.y===y)}
-function bossAt_(x,y){const b=X.m.boss;return b&&!save.explore.bossDone&&b.x===x&&b.y===y?b:null}
+function bossAt_(x,y){const b=X.m.boss;return b&&!bossDone_()&&b.x===x&&b.y===y?b:null}
 
 /* ====================================================================== */
 /* วาดพื้นแผนที่ (ทำครั้งเดียวต่อสถานะ เก็บไว้ 2 เฟรมสำหรับน้ำกระเพื่อม)            */
 /* ====================================================================== */
 function hash2_(x,y,s){let h=(x*374761393+y*668265263+(s||0)*97531)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
 // แคชภาพพื้นแผนที่ตามสถานะ (ประตู/สะพาน/หีบ) — เดินกลับไปแผนที่เดิมโหลดทันที ไม่ต้องวาดใหม่
-const BASE_CACHE=new Map();
-function baseKey_(){const e=save.explore;return X.mapId+"|"+JSON.stringify(e.open||{})+"|"+JSON.stringify(e.chests||{})+"|"+(farmReady_()?1:0)}
+// ป่า 1 สถานะ ≈ 12.6 MB จึงจำกัดตามขนาดรวม (มือถือหน่วยความจำน้อย) · คีย์นับเฉพาะประตู/หีบของแผนที่นั้น
+const BASE_CACHE=new Map(),BASE_CACHE_MAX=32*1024*1024;
+function baseKey_(){const e=save.explore;return [X.mapId,Object.keys(X.m.gates||{}).filter(gateOpen_),(X.m.chests||[]).filter(c=>e.chests[c.id]).map(c=>c.id),farmReady_()?1:0].join("|")}
+const baseBytes_=v=>v.base.reduce((s,cv)=>s+cv.width*cv.height*4,0);
+function trimBaseCache_(){let sum=0;BASE_CACHE.forEach(v=>sum+=baseBytes_(v));for(const [k,v] of BASE_CACHE){if(sum<=BASE_CACHE_MAX||BASE_CACHE.size===1)break;sum-=baseBytes_(v);BASE_CACHE.delete(k)}}
 function buildBase_(){
   const key=baseKey_(),hit=BASE_CACHE.get(key);
-  if(hit){X.base=hit.base;X.houses=hit.houses;X.fountains=null;return}
+  if(hit){BASE_CACHE.delete(key);BASE_CACHE.set(key,hit);X.base=hit.base;X.houses=hit.houses;X.fountains=null;return}   // ใช้ล่าสุดอยู่ท้ายสุด
   const T=(x,y)=>tileAt_(x,y);
   const houses=findHouses_(X.m.rows);
-  X.base=[0,1].map(frame=>{
-    const buf=new PixBuf(X.W*TS,X.H*TS);
-    INTERIOR_=!!X.m.interior;
-    for(let y=0;y<X.H;y++)for(let x=0;x<X.W;x++)paintGround_(buf,x,y,frame,T);
+  const buf=new PixBuf(X.W*TS,X.H*TS);
+  X.base=[0,1].map(frame=>{   // เฟรมที่ 2 ต่างกันแค่น้ำ → วาดทับเฉพาะช่องน้ำ
+    INTERIOR_=!!X.m.interior;CAVE_=X.m.cave||"";
+    for(let y=0;y<X.H;y++)for(let x=0;x<X.W;x++){if(frame&&!WATERY.has(T(x,y)))continue;groundTheme_(themeAt_(X.mapId,x,y));paintGround_(buf,x,y,frame,T)}
+    groundTheme_("");
     if(!farmReady_())houses.forEach((h,i)=>paintHouse_(buf,h,X.m.rows,i+(X.mapId==="village"?0:2)));   // บ้านแบบวาดเอง (ระหว่างรอภาพโหลด)
     paintFountains_(buf,X.m.rows,frame);
     const cv=document.createElement("canvas");cv.width=buf.w;cv.height=buf.h;
     const c=cv.getContext("2d");c.imageSmoothingEnabled=false;c.putImageData(buf.img,0,0);
     for(let y=0;y<X.H;y++)for(let x=0;x<X.W;x++){
       const ch=tileAt_(x,y);
-      if(ch==="q"){c.drawImage(tallCanvas("bush",Math.floor(hash2_(x,y,5)*2)),x*TS,y*TS);continue}
+      if(ch==="q"){c.drawImage(themed_("bush",Math.floor(hash2_(x,y,5)*2),themeAt_(X.mapId,x,y)),x*TS,y*TS);continue}
       if(ch==="G")continue;   // ประตูปริศนาวาดเป็นวัตถุแยก (มีแสงและแอนิเมชันเปิด)
       if(farmReady_()){   // รั้วและหีบจากชุด Farm RPG
         if(ch==="f"){drawFarmFence_(c,x,y,tileAt_);continue}
@@ -147,7 +157,7 @@ function buildBase_(){
     return cv;
   });
   X.houses=houses;X.fountains=null;
-  BASE_CACHE.set(key,{base:X.base,houses});if(BASE_CACHE.size>8)BASE_CACHE.delete(BASE_CACHE.keys().next().value);
+  BASE_CACHE.set(key,{base:X.base,houses});trimBaseCache_();
   if(!farmReady_())whenFarmReady_(()=>{if(X)buildBase_()});
 }
 // ต้นไม้ที่ล้อมด้วยต้นไม้ทุกด้าน (กลางป่า/ขอบแผนที่) → ไม่ต้องวาดทั้งต้น
@@ -159,15 +169,16 @@ function forestClump_(v){return v?mapleCrop_(71,13,20,23,true):mapleCrop_(90,0,5
 function paintForest_(c){
   const maple=farmImg_("maple"),cells=[];
   for(let y=0;y<X.H;y++)for(let x=0;x<X.W;x++)if(X.m.rows[y][x]==="T"&&forestInner_(x,y))cells.push([x,y]);
-  cells.forEach(([x,y])=>{c.fillStyle="#2f6b3a";c.fillRect(x*TS,y*TS,TS,TS)});
+  const th=(x,y)=>themeAt_(X.mapId,x,y);
+  cells.forEach(([x,y])=>{c.fillStyle=(TREE_THEMES[th(x,y)]||{}).floor||"#2f6b3a";c.fillRect(x*TS,y*TS,TS,TS)});
   cells.forEach(([x,y])=>{c.fillStyle="rgba(20,50,30,.45)";c.fillRect(x*TS+Math.floor(hash2_(x,y,51)*10),y*TS+Math.floor(hash2_(x,y,52)*10),5,4)});
   cells.sort((a,b)=>a[1]-b[1]||hash2_(a[0],a[1],53)-hash2_(b[0],b[1],53)).forEach(([x,y])=>{
     const big=hash2_(x,y,54)<0.7,src=big?[90,0,50,34]:[71,13,20,23],jx=Math.round((hash2_(x,y,55)-0.5)*10),jy=Math.round((hash2_(x,y,56)-0.5)*8);
     const dx=x*TS+8+jx-src[2]/2,dy=y*TS+10+jy-src[3]*0.7;
-    c.drawImage(mapleCrop_(src[0],src[1],src[2],src[3],hash2_(x,y,57)<0.5),dx,dy)});
+    c.drawImage(themedMaple_(src,hash2_(x,y,57)<0.5,th(x,y)),dx,dy)});
 }
 function drawStoneGate_(c,gx,y0,y1,gid,camX,camY,now,anim){
-  const e=save.explore,zone=(EXPLORE_MAPS.field.zones||[]).find(z=>z.gate===gid),ready=zone&&gateReady_(zone.stage,e.kills[zone.stage],(e.armorKills||{})[zone.stage],QUEST_KILLS)&&gid!=="gC"||gid==="gC"&&e.key;
+  const e=save.explore,zone=(X.m.zones||[]).find(z=>z.gate===gid),ready=zone&&gateReady_(zone.stage,e.kills[zone.stage],(e.armorKills||{})[zone.stage],QUEST_KILLS)&&gid!=="gC"||gid==="gC"&&e.key;
   const k=anim?Math.min(1,(now-anim.t0)/1100):0,sink=Math.round(k*k*30);
   const x=gx*TS-camX,top=y0*TS-12-camY,H=(y1-y0+1)*TS+12,bottom=(y1+1)*TS-camY;
   const R=(X2,Y2,W,H2,col)=>{c.fillStyle=col;c.fillRect(Math.round(X2),Math.round(Y2),W,H2)};
@@ -265,14 +276,15 @@ function tryDoorPush_(now,mv,oy){
 function playerTileChanged_(){
   const p=X.p,e=save.explore;
   e.x=p.x;e.y=p.y;e.px=p.fx;e.py=p.fy;
-  const w=(X.m.warps||[]).find(w=>w.x===p.x&&w.y===p.y);
+  const w=(X.m.warps||[]).find(w=>w.x===p.x&&w.y===p.y&&(!w.need||e.secrets.eggs[w.need]));
   if(w){warpTo_(w);return}
   checkZone_();
+  if(typeof objsStep_==="function")objsStep_(p.x,p.y);
 }
 // เข้าโซนใหม่ → แสดงชื่อพื้นที่
 function checkZone_(){
   const p=X.p,z=(X.m.zones||[]).find(z=>inZone_(z,p.x,p.y)),ba=X.m.bossArea;
-  const zid=z?z.id:(ba&&p.x>=ba.x0&&p.x<=ba.x1?"boss":X.mapId);
+  const zid=z?z.id:(ba&&p.x>=ba.x0&&p.x<=ba.x1&&(ba.y0==null||p.y>=ba.y0&&p.y<=ba.y1)?"boss":X.mapId);
   if(zid!==X.zone){X.zone=zid;showArea_(z?`${ZONE_NAMES[z.id]} · หน่วย${TOPICS[z.stage]}`:zid==="boss"?"👑 ลานบอส":X.m.name)}
 }
 function warpTo_(w){
@@ -282,6 +294,7 @@ function warpTo_(w){
     try{loadMap_(w.to,w.tx,w.ty,w.dir||save.explore.dir);X.running=true;resizeExplore_();updateExHud_();X.invulnUntil=performance.now()+1000;checkZone_();playBgm(screenTrack_("explore"))}
     catch(err){reportError_(err,"warp")}
     finally{wrap.classList.remove("fade");if(X){X.busy=false;X.last=performance.now()}}
+    if(X)forestHello_();
   },220);
 }
 function showArea_(text){const el=$("ex-area");el.textContent=text;el.classList.remove("show");void el.offsetWidth;el.classList.add("show")}
@@ -315,10 +328,10 @@ function drawExplore_(now){
   const ty0=Math.max(0,Math.floor(camY/TS)-1),ty1=Math.min(X.H-1,Math.ceil((camY+vh)/TS)+4);
   for(let y=ty0;y<=ty1;y++)for(let x=tx0;x<=tx1;x++){
     const ch=X.m.rows[y][x];
-    if(ch==="T"){
-      if(forestInner_(x,y))continue;                     // กลางป่า: วาดเป็นพุ่มใบต่อเนื่องในพื้นแล้ว
+    if(ch==="T"||ch==="t"){
+      if(ch==="T"&&forestInner_(x,y))continue;                     // กลางป่า: วาดเป็นพุ่มใบต่อเนื่องในพื้นแล้ว
       // ขอบป่า: สุ่มต้นใหญ่/ต้นเล็ก/พุ่มใบ เหลื่อมตำแหน่ง → ไม่เป็นแถวลำต้นเรียงกัน
-      const h=hash2_(x,y,7),kind=h<0.55?0:h<0.82?2:3,tc=kind===3?forestClump_(Math.floor(hash2_(x,y,9)*2)):tallCanvas("tree",kind===0?(hash2_(x,y,8)<0.5?0:1):2);
+      const h=hash2_(x,y,7),kind=h<0.55?0:h<0.82?2:3,th=themeAt_(X.mapId,x,y),tc=edgeTree_(x,y,kind,th);
       const jx=Math.round((hash2_(x,y,41)-0.5)*10),jy=Math.round((hash2_(x,y,43)-0.5)*8)+(kind===3?4:0);
       const shrub=hash2_(x,y,45)<0.45;
       ents.push({y:y+0.2+jy/64,draw:()=>{
@@ -328,7 +341,7 @@ function drawExplore_(now){
       const pcx=p.fx*TS+8,pcy=p.fy*TS+4,behind=pcy<y*TS&&pcx>tx+4&&pcx<tx+tc.width-4&&pcy>ty+4;
       if(behind)c.globalAlpha=0.45;
       c.drawImage(tc,tx-camX,ty-camY);
-      if(shrub&&kind!==3)c.drawImage(tallCanvas("bush",(x+y)%2),x*TS+jx+(hash2_(x,y,47)<0.5?-7:7)-camX,y*TS+4+jy-camY);   // พุ่มไม้ที่โคนต้น
+      if(shrub&&kind!==3)c.drawImage(themed_("bush",(x+y)%2,th),x*TS+jx+(hash2_(x,y,47)<0.5?-7:7)-camX,y*TS+4+jy-camY);   // พุ่มไม้ที่โคนต้น
       c.globalAlpha=1}})}
     else if(ch==="u")ents.push({y:y+0.2,draw:()=>{   // ทานตะวัน: ดอกโยกตามลม (ลำต้นอยู่กับที่)
       const v=(x*7+y*3)%3,sc=tallCanvas("sunflower",v),sway=Math.sin(now/650+x*0.9+y*0.4),dx=Math.round(sway*1.2),W=sc.width,HD=17;
@@ -346,7 +359,7 @@ function drawExplore_(now){
   // ประตูปริศนา: ประตูหินมีอักษรเวท (แดง = ยังปิดผนึก · ทอง = ไขได้แล้ว) · ตอนเปิดประตูจมลงดิน
   Object.entries(X.m.gates||{}).forEach(([gid,g])=>{
     const cells=g.cells.filter(([gx,gy])=>X.m.rows[gy][gx]==="G");if(!cells.length)return;
-    const anim=X.gateAnim&&X.gateAnim.gid===gid?X.gateAnim:null;if(save.explore.open[gid]&&!anim)return;
+    const anim=X.gateAnim&&X.gateAnim.gid===gid?X.gateAnim:null;if(gateOpen_(gid)&&!anim)return;
     const gx=cells[0][0],y0=Math.min(...cells.map(c=>c[1])),y1=Math.max(...cells.map(c=>c[1]));
     ents.push({y:y1+0.1,draw:()=>drawStoneGate_(c,gx,y0,y1,gid,camX,camY,now,anim)});
   });
@@ -364,7 +377,8 @@ function drawExplore_(now){
     if(art)drawArt_(c,art,Math.min(MON_ART_H,MON_ART_W*art.h/art.w),m.fx*TS+8-camX,m.fy*TS+TS-camY,m,!!m.flip,now,monStyle_(MONSTERS[m.stage].sprite));
     else drawSprite_(c,MONSTERS[m.stage].sprite,m.fx,m.fy,camX,camY,Math.floor(now/350+m.x)%2,m.flip);grassOver_(c,m.fx,m.fy,camX,camY,now)}}));
   const b=X.m.boss;
-  if(b&&!save.explore.bossDone)ents.push({y:b.y,draw:()=>{
+  if(typeof objsDraw_==="function")objsDraw_(ents,c,camX,camY,now,vw,vh);
+  if(b&&!bossDone_())ents.push({y:b.y,draw:()=>{
     const art=customSpriteInfo(b.sprite);
     if(art){drawArt_(c,art,Math.min(BOSS_ART_H,BOSS_ART_W*art.h/art.w),b.x*TS+8-camX,b.y*TS+TS-camY,X.bossEnt||(X.bossEnt={x:b.x,y:b.y,t:1}),false,now,monStyle_(b.sprite));return}
     const cv2=spriteCanvas(b.sprite);c.drawImage(cv2,Math.round(b.x*TS+8-cv2.width/2-camX),Math.round(b.y*TS+TS-cv2.height-camY+(Math.floor(now/400)%2)))}});
@@ -379,7 +393,7 @@ function drawExplore_(now){
   if(typeof drawCombatOverlay_==="function")drawCombatOverlay_(c,camX,camY,now);
   // ป้าย "!" เหนือครูแฟล็กเมื่อมีเรื่องสำคัญ
   const f=X.npcs.find(n=>n.id==="flag");
-  if(f&&(!save.explore.talkedFlag||(save.explore.bossDone&&!save.explore.reported))){
+  if(f&&(!save.explore.talkedFlag||reportDue_())){
     const bx=f.x*TS+5-camX,by=f.y*TS-18-camY-(Math.floor(now/300)%2);
     c.fillStyle="#181425";c.fillRect(bx-1,by-1,8,11);c.fillStyle="#fee761";c.fillRect(bx,by,6,9);c.fillStyle="#181425";c.fillRect(bx+2,by+1,2,4);c.fillRect(bx+2,by+6,2,2);
   }
@@ -580,7 +594,26 @@ function objective_(){
   }
   if(!e.bossDone)return "ปราบราชาสไลม์ตัวเลขที่ลานบอส";
   if(!e.reported)return "กลับไปรายงานครูแฟล็กที่หมู่บ้าน";
-  return "ดินแดนที่ 1 สำเร็จ! 🎉 ดินแดนถัดไปกำลังสร้าง";
+  return forestObjective_();
+}
+function forestObjective_(){
+  const e=save.explore,f=e.forest,left=FOREST_ZONES.filter(z=>!f.seals[z]);
+  if(!f.visited)return "ไปป่าเศษส่วน — ทางออกตะวันออกสุดของลานบอสในทุ่งหญ้า";
+  if(left.length){
+    const here=left.includes(X&&X.zone)?X.zone:null;   // อยู่ในโซนไหน บอกภารกิจของโซนนั้น
+    if(!here)return `ปลดผนึกป่าเศษส่วน ${4-left.length}/4 — เลือกโซนได้เอง: ${left.map(z=>TOPICS[z]).join(" · ")}`;
+    return e.kills[here]<QUEST_KILLS?`${ZONE_NAMES[here]}: ปราบ${zoneMonName_(here)} ${e.kills[here]}/${QUEST_KILLS}`
+      :{F:"เหยียบเห็ด 5 ดอก เรียงจากเศษส่วนน้อยไปมาก",G:"โยกคันโยกให้น้ำผึ้งรวมพอดีเป้า แล้วเปิดก๊อก",H:"เลือกร้านที่จ่ายจริงถูกที่สุด ให้ถูก 2 รอบติด",I:"ตักน้ำยาลงหม้อให้ตรงสูตร แล้วกดคน"}[here];
+  }
+  if(!f.bossDone)return "ผนึกครบแล้ว! ไปปราบต้นไม้ยักษ์พันส่วนที่ลานตะวันออก";
+  if(!f.reported)return "กลับไปรายงานครูแฟล็กที่หมู่บ้าน (ใช้ป้ายเดินทางหน้าป่าได้)";
+  return "ดินแดนที่ 2 สำเร็จ! 🎉 ลองหาเมล็ดทองที่เหลือดูสิ";
+}
+function questChips_(){
+  const e=save.explore,armor=z=>gateNeedsArmor_(z)?` 🛡️${Math.min((e.armorKills||{})[z]||0,1)}/1`:"";
+  const row=(zs,done)=>zs.map(z=>`${ZONE_NAMES[z]} ${done(z)?"✅":`${Math.min(e.kills[z],QUEST_KILLS)}/${QUEST_KILLS}${armor(z)}`}`).join(" · ");
+  const field=row(REGIONS[0].zones,z=>e.open[EXPLORE_MAPS.field.zones.find(q=>q.id===z).gate]);
+  return e.forest.visited?`<b>ทุ่งหญ้า</b> ${field}<br><b>ป่าเศษส่วน</b> ${row(FOREST_ZONES,z=>e.forest.seals[z])}`:field;
 }
 function openExMenu(){
   SFX.click();X.busy=true;X.held=null;
@@ -588,7 +621,7 @@ function openExMenu(){
   $("ex-menu-body").innerHTML=`
     <p class="pixel-label">MENU</p>
     <div class="ex-menu-quest"><b>ภารกิจตอนนี้</b><p>📜 ${esc(objective_())}</p>
-      <small>${"ABCDE".split("").map(z=>`${ZONE_NAMES[z]} ${e.open[EXPLORE_MAPS.field.zones.find(q=>q.id===z).gate]?"✅":`${Math.min(e.kills[z],QUEST_KILLS)}/${QUEST_KILLS}${gateNeedsArmor_(z)?` 🛡️${Math.min((e.armorKills||{})[z]||0,1)}/1`:""}`}`).join(" · ")}</small></div>
+      <small>${questChips_()}</small></div>
     <div class="ex-menu-items">${ITEM_ORDER.map(k=>`<span class="chip">${ITEMS[k].icon} ${save.items[k]||0}</span>`).join("")}${e.key?`<span class="chip">🗝️ กุญแจ</span>`:""}</div>
     ${(save.items.potion||0)>0&&e.hp<effMaxHp()?`<button type="button" class="btn btn-lime btn-block" onclick="usePotionOnMap_()">🧪 ใช้ยาฟื้นพลัง (เหลือ ${save.items.potion}) · HP ${e.hp}/${effMaxHp()}</button>`:""}
     <div class="ex-menu-row"><button type="button" class="btn btn-ghost" onclick="openDaily_()">📜 ภารกิจรายวัน</button><button type="button" class="btn btn-ghost" onclick="openBook_()">📖 สมุดมอนสเตอร์</button></div>
@@ -715,6 +748,7 @@ function interact_(){
 function interactAt_(tx,ty){
   const e=save.explore;
   const npc=npcAt_(tx,ty);if(npc)return talkNpc_(npc);
+  if(typeof objsUse_==="function"){const r=objsUse_(tx,ty);if(r!==NO_HIT)return r}
   if(bossAt_(tx,ty))return startBossBattle_();
   if(tileAt_(tx,ty)==="F")return farmInteract_(tx,ty);
   const prop=propAt_(tx,ty);if(prop&&prop.act)return usePropAct_(prop);
@@ -725,9 +759,9 @@ function interactAt_(tx,ty){
     return exSay_([{sprite:save.avatar?"hero:"+heroKey(save.avatar):"npc_kid",name:save.name,text:door.text}]);
   }
   const t=tileAt_(tx,ty);
-  if(t==="s"){const s=(X.m.signs||[]).find(s=>s.x===tx&&s.y===ty);if(s&&s.daily)return openDaily_();if(s)return exSay_([{sprite:"obj_sign",name:"ป้าย",text:s.text}])}
+  if(t==="s"){const s=(X.m.signs||[]).find(s=>s.x===tx&&s.y===ty);if(s&&s.daily)return openDaily_();if(s&&s.travel)return openTravel_(s.travel);if(s)return exSay_([{sprite:"obj_sign",name:"ป้าย",text:s.text}])}
   if(t==="k"){const tb=(X.m.tablets||[]).find(s=>s.x===tx&&s.y===ty);if(tb){SFX.item();return exSay_([{sprite:"obj_tablet",name:`แผ่นหินสลัก (${tb.i+1}/3)`,text:`บนแผ่นหินสลักตัวเลขไว้ว่า "${e.puz.tablets[tb.i]}" — จดไว้ให้ดีนะ!`}])}}
-  if(t==="w")return exSay_([{sprite:"obj_well",name:"บ่อน้ำ",text:"น้ำในบ่อใสแจ๋ว สะท้อนเงาของเธอที่ดูเก่งขึ้นทุกวัน ✨"}]);
+  if(t==="w"&&typeof openWell_==="function")return openWell_();
   if(t==="n")return exSay_([{sprite:"obj_carrot",name:"แครอท",text:"แครอทของลุงชาวสวน อย่าเพิ่งถอนนะ! แต่ลองนับดูว่ามีทั้งหมดกี่ต้น"}]);
   if(t==="c"){const ch=X.m.chests.find(c=>c.x===tx&&c.y===ty);if(ch)return openChest_(ch)}
   if(t==="C")return toast("หีบนี้เปิดไปแล้ว");
@@ -747,6 +781,12 @@ async function talkNpc_(npc){
         {mood:"determined",text:"ปลายทางคือราชาสไลม์ตัวเลข ปราบมันให้ได้นะ! นี่ยาฟื้นพลัง 1 ขวด ติดตัวไว้ 🧪"}
       ]);
       e.talkedFlag=true;save.items.potion=(save.items.potion||0)+1;persist();SFX.coin();updateExHud_();
+      return;
+    }
+    if(e.forest.bossDone&&!e.forest.reported&&e.reported){
+      await exSay_(FOREST_REPORT_LINES);
+      e.forest.reported=true;save.gold+=300;save.items.potion=(save.items.potion||0)+2;save.items.shield=(save.items.shield||0)+1;persist();SFX.levelUp();updateExHud_();
+      toast("ได้รับ 🪙 300 · 🧪 ×2 · 🛡️ ×1");
       return;
     }
     if(e.bossDone&&!e.reported){
@@ -785,7 +825,9 @@ async function talkNpc_(npc){
 // ประตู/สะพาน: ต้องปราบมอนสเตอร์ครบก่อน แล้วค่อยไขปริศนา
 async function tryGate_(gid){
   const e=save.explore;
-  if(e.open[gid])return;
+  if(gateOpen_(gid))return;
+  if(gid==="gForest")return exSay_([{mood:"remind",text:"ทางไปป่าเศษส่วนอยู่หลังประตูนี้ ปราบราชาสไลม์ให้ได้ก่อน แล้วประตูจะเปิดเอง"}]);
+  if(gid==="gW2"){const n=FOREST_ZONES.filter(z=>e.forest.seals[z]).length;return exSay_([{mood:"thinking",text:`ประตูลานต้นไม้ยักษ์ถูกผนึกไว้ 4 ดวง ตอนนี้ปลดได้แล้ว ${n}/4 ดวง แก้ปริศนาในโซนที่เหลือให้ครบก่อนนะ`}])}
   const zone=EXPLORE_MAPS.field.zones.find(z=>z.gate===gid),k=e.kills[zone.stage],P=e.puz;
   const carpenter=X.npcs.find(n=>n.id==="carpenter");
   const ak=(e.armorKills||{})[zone.stage]||0;
@@ -852,20 +894,21 @@ function startFieldBattle_(mon){
 async function startBossBattle_(){
   if(!X||X.busy)return;
   X.held=null;
-  await exSay_([{sprite:"boss_w1",name:"ราชาสไลม์ตัวเลข",pose:"angry",text:"บึ๋ง บึ๋ง! ข้าคือราชาแห่งทุ่งหญ้าจำนวน! ใครกล้ามาท้าทายข้า?!"}]);
+  const b=X.m.boss;
+  await exSay_([{sprite:b.sprite,name:b.name,pose:"angry",text:b.line}]);
   X.busy=true;stopExplore_();
   X.pending={boss:true};
-  startBattle("boss",0,{origin:"explore",hp:save.explore.hp});
+  startBattle("boss",regionOf_(X.mapId).wi,{origin:"explore",hp:save.explore.hp});
 }
 // เรียกจาก endBattle_ เมื่อจบการต่อสู้ที่มาจากโหมดผจญภัย
 function exploreBattleEnded(won,hpLeft){
   const e=save.explore,pend=X&&X.pending||{};
   if(won){
     e.hp=Math.min(effMaxHp(),hpLeft+(skillLv("def")>=4?Math.round(effMaxHp()*0.25):0));
-    if(pend.boss){e.bossDone=true;X.pending={boss:true}}
+    if(pend.boss){regionState_(e,e.map).bossDone=true;X.pending={boss:true};buildBase_()}   // ปราบบอสทุ่ง → ทางเข้าป่าเปิด
     else if(pend.monster){e.kills[pend.stage]=(e.kills[pend.stage]||0)+1;X.pending={defeated:pend.monster,kill:pend.stage};dailyAdd_("kill");if(String(pend.monster).indexOf("night_")===0)NIGHT_STATE.gone[pend.monster.slice(6)]=true}
   }else{
-    const sp=EXPLORE_MAPS.village.spawn;e.hp=effMaxHp();e.map="village";e.x=sp.x;e.y=sp.y;
+    const h=homeSpawn_(e.map);e.hp=effMaxHp();e.map=h.map;e.x=h.x;e.y=h.y;
     X.pending={lost:true};
   }
   persist();
@@ -875,5 +918,43 @@ function exploreFled(hpLeft){if(save.explore)save.explore.hp=hpLeft;if(X)X.pendi
 const FINAL_REPORT_LINES=[
   {mood:"excited",text:"ครูได้ข่าวแล้ว! เธอปราบราชาสไลม์ตัวเลขได้จริง ๆ ด้วย!"},
   {mood:"celebrate",text:"ทุ่งหญ้าจำนวนกลับมาสงบสุขแล้ว นี่คือรางวัลจากครู: 🪙 200 ยาฟื้นพลัง 2 ขวด และโล่ 1 อัน"},
-  {mood:"determined",text:"แต่ดินแดนอื่น ๆ ยังรอให้เธอไปช่วยอยู่... ตอนนี้ครูกำลังเตรียมเส้นทางไปป่าเศษส่วน รออีกไม่นานนะ!"}
+  {mood:"determined",text:"ด่านต่อไปคือป่าเศษส่วน! ทางเข้าอยู่ฝั่งตะวันออกสุดของลานบอสในทุ่งหญ้า พอไปถึงแล้ว ใช้ป้ายเดินทางไปกลับหมู่บ้านได้เลย"}
 ];
+const FOREST_REPORT_LINES=[
+  {mood:"excited",text:"ต้นไม้ยักษ์พันส่วนยอมสงบแล้วเหรอ! เศษส่วน ทศนิยม ร้อยละ อัตราส่วน เธอผ่านมาครบทั้งสี่เรื่องเลย"},
+  {mood:"celebrate",text:"นี่รางวัลจากครู: 🪙 300 ยาฟื้นพลัง 2 ขวด และโล่ 1 อัน"},
+  {mood:"determined",text:"ป่ายังมีเมล็ดทองกับห้องลับซ่อนอยู่นะ เปิดสมุดของลับในเมนู ☰ ดูว่าเจอไปกี่อย่างแล้ว"}
+];
+const reportDue_=()=>{const e=save.explore;return e.bossDone&&!e.reported||e.forest.bossDone&&!e.forest.reported};
+// เข้าป่าครั้งแรก: ครูแนะนำกติกา และเปิดป้ายเดินทาง
+async function forestHello_(){
+  const f=save.explore.forest;if(X.mapId!=="forest"||f.visited)return;
+  f.visited=true;persist();updateExHud_();
+  await exSay_([
+    {mood:"excited",text:"ถึงป่าเศษส่วนแล้ว! ที่นี่กว้างกว่าทุ่งหญ้าสองเท่า และเลือกได้เองว่าจะไปโซนไหนก่อน"},
+    {mood:"explain",text:`มี 4 โซนรอบลานกลางป่า ในแต่ละโซน ปราบมอนสเตอร์ ${QUEST_KILLS} ตัวก่อน แล้วปริศนาจะตื่นขึ้น แก้ได้ก็ได้ผนึก 1 ดวง`},
+    {mood:"remind",text:"ครบ 4 ดวง ประตูลานต้นไม้ยักษ์ทางตะวันออกจะเปิดเอง ป้ายเดินทางข้าง ๆ เธอใช้กลับหมู่บ้านได้ตลอดเลย"}
+  ]);
+}
+// ป้ายเดินทางระหว่างหมู่บ้านกับหน้าป่า (ใช้ได้หลังเข้าป่าครั้งแรก)
+function openTravel_(to){
+  if(!save.explore.forest.visited)return exSay_([{sprite:"obj_sign",name:"ป้ายเดินทาง",text:"\"→ ป่าเศษส่วน\" ตัวหนังสือยังจาง ๆ อยู่ ต้องเดินไปถึงป่าด้วยตัวเองก่อนสักครั้ง ป้ายนี้จึงจะใช้ได้"}]);
+  const m=EXPLORE_MAPS[to],at=to==="forest"?{tx:7,ty:31}:{tx:36,ty:11};
+  return choose_({title:"🪧 ป้ายเดินทาง",text:`ไป${m.name}เลยไหม?`,options:[{label:`ไป${m.name}`,cls:"btn-lime",value:1}]}).then(v=>{if(v)warpTo_({to,...at,dir:"down"})});
+}
+// กล่องเลือก 1 อย่าง (เกมหยุดรอ) → คืนค่า value ของปุ่ม หรือ null เมื่อปิด · text เป็น HTML ได้เมื่อส่ง html
+function choose_({title,text,html,options,cancel}){
+  return new Promise(res=>{
+    SFX.click();X.busy=true;X.held=null;X.attackHeld=false;const map=X;
+    const body=$("ex-menu-body");
+    body.innerHTML=`<h3 style="margin:4px 0 8px">${title}</h3>${html||`<p>${esc(text)}</p>`}
+      ${options.map((o,i)=>`<button type="button" class="btn ${o.cls||"btn-ghost"} btn-block" data-i="${i}">${o.label}</button>`).join("")}
+      <button type="button" class="btn btn-ghost btn-block" data-i="-1">${cancel||"ไว้ก่อน"}</button>`;
+    const done=v=>{document.removeEventListener("keydown",onKey,true);body.onclick=null;$("ex-menu").classList.add("hidden");map.busy=false;res(v)};
+    body.onclick=ev=>{const b=ev.target.closest("button[data-i]");if(b)done(b.dataset.i==="-1"?null:options[+b.dataset.i].value)};
+    const onKey=ev=>{ev.stopPropagation();const d=/^(?:Digit|Numpad)([1-9])$/.exec(ev.code);
+      if(ev.code==="Escape"){ev.preventDefault();done(null)}else if(d&&options[d[1]-1]){ev.preventDefault();done(options[d[1]-1].value)}};
+    document.addEventListener("keydown",onKey,true);
+    $("ex-menu").classList.remove("hidden");
+  });
+}

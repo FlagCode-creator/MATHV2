@@ -91,7 +91,7 @@ function combatContact_(now){
   const [px,py]=footPx_(X.p.fx,X.p.fy);
   const b=X.m.boss;
   // บอส: ชนแล้วเข้าฉากต่อสู้ครั้งเดียว ต้องเดินออกจากตัวบอสก่อนถึงจะชนใหม่ได้ (ถอย/โหลดเซฟที่ยืนทับบอส → ไม่วนเข้าฉากซ้ำ)
-  if(b&&!save.explore.bossDone){
+  if(b&&!bossDone_()){
     const [bx,by]=footPx_(b.x,b.y),touch=boxesOverlap_(px,py,FOOT_W,FOOT_H,bx,by,16,12);
     if(X.bossArmed===undefined)X.bossArmed=!touch;
     if(!touch)X.bossArmed=true;else if(X.bossArmed){X.bossArmed=false;startBossBattle_();return}
@@ -119,13 +119,13 @@ function hurtPlayer_(amount,fromFx,fromFy,now){
 function playerDownOnMap_(){
   if(!X)return;
   X.busy=true;
-  const e=save.explore,sp=EXPLORE_MAPS.village.spawn,wrap=$("ex-wrap");
+  const e=save.explore,h=homeSpawn_(X.mapId),wrap=$("ex-wrap");
   e.hp=effMaxHp();persist();wrap.classList.add("fade");
   setTimeout(async()=>{
-    try{loadMap_("village",sp.x,sp.y,"up");resizeExplore_();updateExHud_();X.invulnUntil=performance.now()+1500;checkZone_();playBgm(screenTrack_("explore"))}
+    try{loadMap_(h.map,h.x,h.y,"up");resizeExplore_();updateExHud_();X.invulnUntil=performance.now()+1500;checkZone_();playBgm(screenTrack_("explore"))}
     catch(err){reportError_(err,"down")}
     finally{wrap.classList.remove("fade")}
-    await exSay_([{mood:"sad",text:"ไม่เป็นไรนะ ครูพาเธอกลับมาพักที่หมู่บ้านแล้ว HP เต็มแล้ว ตัวที่มีเกราะต้องใช้สกิลคิดเลขทำลายก่อนนะ แล้วค่อยไปสู้ใหม่"}]);
+    await exSay_([{mood:"sad",text:`ไม่เป็นไรนะ ครูพาเธอกลับมาพักที่${h.name}แล้ว HP เต็มแล้ว ตัวที่มีเกราะต้องใช้สกิลคิดเลขทำลายก่อนนะ แล้วค่อยไปสู้ใหม่`}]);
   },350);
 }
 
@@ -216,6 +216,11 @@ function killMon_(m,now){
 // ข้อความความคืบหน้าภารกิจทุ่ง (ไม่หยุดเกม ยกเว้นตอนครบ)
 function killProgress_(z,wasReady){
   const e=save.explore,k=e.kills[z],a=(e.armorKills||{})[z]||0,ready=gateReady_(z,k,a,QUEST_KILLS);
+  if(FOREST_ZONES.includes(z)){
+    if(ready&&!wasReady){if(typeof objsInit_==="function")objsInit_();exSay_([{mood:"happy",text:`ปราบครบแล้ว! ปริศนาของ${ZONE_NAMES[z]}ตื่นขึ้นมาแล้ว ไปที่ลานปริศนากลางโซนได้เลย`}])}
+    else if(!ready)toast(`${ZONE_NAMES[z]}: ปราบแล้ว ${k}/${QUEST_KILLS}`);
+    return;
+  }
   if(ready&&!wasReady){exSay_([{mood:"happy",text:`ภารกิจ${ZONE_NAMES[z]}ครบแล้ว! ตอนนี้ไปไขปริศนาเพื่อเปิดทางไป${nextZoneName_(z)}ได้เลย`}]);return}
   if(ready)return;
   toast(`${ZONE_NAMES[z]}: ปราบแล้ว ${Math.min(k,QUEST_KILLS)}/${QUEST_KILLS}`+(gateNeedsArmor_(z)?` · มอนเกราะ ${Math.min(a,1)}/1`:""));

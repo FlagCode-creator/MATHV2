@@ -9,6 +9,41 @@ const G_={base:"#79bf56",light:"#86c962",dark:"#3d993d",deep:"#347349",tip:"#a6d
 const P_={base:"#c89c66",light:"#dcb682",dark:"#ab8350",edge:"#8f6a3e",pebD:"#7e6248",pebL:"#ecd6a8"};
 const W_={deep:"#2d6fc0",mid:"#3a86d4",light:"#7cc3f0",foam:"#e4f7ff",shore:"#bfe6f8"};
 const PATHY=new Set([":","G","w","O","l","=","p"]);
+/* ---- โทนสีตามโซนของป่าเศษส่วน (themeAt_ ใน js/forest-data.js) ---- */
+const GRASS0_={...G_};
+const GROUND_THEMES={
+  F:{base:"#69b04c",light:"#78c05a",dark:"#2f8a3a",deep:"#286a42",tip:"#a4e07e"},
+  G:{base:"#a3b84a",light:"#b6c95a",dark:"#7a9a34",deep:"#5f7f30",tip:"#dbe684"},
+  H:{base:"#b99a4e",light:"#cbae60",dark:"#97713a",deep:"#7c5630",tip:"#e6c77e"},
+  I:{base:"#5b9488",light:"#6aa596",dark:"#3a7272",deep:"#2f5c66",tip:"#a3d6c6"},
+  boss:{base:"#5f8f4c",light:"#6c9c58",dark:"#3f6f3c",deep:"#2f5638",tip:"#93b974"}};
+function groundTheme_(id){Object.assign(G_,GROUND_THEMES[id]||GRASS0_);const t=GROUND_THEMES[id];Object.assign(FARM_COL,t?{".":t.base,a:t.dark,b:t.deep,c:shadeHex_(t.deep,0.25),hole:t.dark}:FARM_COL0_)}
+// ใบไม้: เปลี่ยนเฉพาะสีเขียวของภาพต้นไม้ · floor = พื้นใต้พุ่มป่าทึบ · ramp = มืด → สว่าง
+const TREE_THEMES={
+  F:{floor:"#24613a",ramp:["#123f33","#1d6b3a","#2f9444","#62c254"]},
+  G:{floor:"#5c6b24",ramp:["#34451c","#5f7d24","#93a733","#d0c94e"]},
+  H:{floor:"#7a3d1c",ramp:["#4f1f1a","#9c3a1e","#d9702a","#f5b041"]},
+  I:{floor:"#234a5a",ramp:["#16303f","#24586b","#3a8590","#7cc0b8"]},
+  boss:{floor:"#1f4630",ramp:["#12291f","#24502f","#3b703a","#6c9a4c"]}};
+const THEMED_={};
+function recolorLeaves_(src,th){
+  const cv=document.createElement("canvas");cv.width=src.width;cv.height=src.height;const c=cv.getContext("2d");c.drawImage(src,0,0);
+  const id=c.getImageData(0,0,cv.width,cv.height),d=id.data,R=TREE_THEMES[th].ramp.map(hexToRgb_);
+  for(let i=0;i<d.length;i+=4){if(!d[i+3]||d[i+1]<=d[i]||d[i+1]<d[i+2]-12)continue;   // ไม่ใช่ใบ (ลำต้น เส้นขอบ)
+    const l=(d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11)/175,k=Math.min(2.999,Math.max(0,l*3)),a=R[Math.floor(k)],b=R[Math.floor(k)+1],t=k%1;
+    for(let q=0;q<3;q++)d[i+q]=a[q]+(b[q]-a[q])*t}
+  c.putImageData(id,0,0);return cv;
+}
+function themed_(kind,v,th){const src=tallCanvas(kind,v);if(!TREE_THEMES[th])return src;const k=kind+v+th;const hit=THEMED_[k];return hit&&hit.src===src?hit.cv:(THEMED_[k]={src,cv:recolorLeaves_(src,th)}).cv}
+function themedMaple_(s,flip,th){const src=mapleCrop_(s[0],s[1],s[2],s[3],flip);if(!TREE_THEMES[th])return src;const k="m"+s+flip+th;const hit=THEMED_[k];return hit&&hit.src===src?hit.cv:(THEMED_[k]={src,cv:recolorLeaves_(src,th)}).cv}
+// ต้นไม้ขอบป่า 1 ต้น: ป่าหมอก = สน · ดงเห็ด = บางต้นเป็นเห็ดยักษ์ · ที่อื่น = เมเปิลตามโทนสี
+function edgeTree_(x,y,kind,th){
+  if(th==="I"&&kind!==3)return themed_("pine",kind?1:0,th);
+  if(th==="F"&&kind===2)return tallCanvas("bigmush",Math.floor(hash2_(x,y,8)*3));
+  if(kind===3)return Math.floor(hash2_(x,y,9)*2)?themedMaple_([71,13,20,23],true,th):themedMaple_([90,0,50,34],false,th);
+  return themed_("tree",kind===0?(hash2_(x,y,8)<0.5?0:1):2,th);
+}
+let CAVE_="";
 const WATERY=new Set(["~","b","="]);
 const HOUSE=new Set(["R","H","W","D"]);
 
@@ -19,7 +54,8 @@ PixBuf.prototype.rect=function(x,y,w,h,hex){for(let j=0;j<h;j++)for(let i=0;i<w;
 
 /* ---- ลายหญ้าจาก Farm RPG Tiny Asset Pack (Tileset Grass Spring) ----
    . = หญ้า  a b c = เส้นเข้ม 3 ระดับ  ช่องว่าง = โปร่ง (เห็นพื้นข้างใต้) */
-const FARM_COL={".":"#79bf56",a:"#3d993d",b:"#347349",c:"#2d594f"};
+const FARM_COL={".":"#79bf56",a:"#3d993d",b:"#347349",c:"#2d594f",hole:"#4f9a3e"};
+const FARM_COL0_={...FARM_COL};
 const FARM_TUFT=["....a..a....","....baab....","...acbbca...","..aac  caa..","abcc    ccba",".ab      ba.",".ab      ba.","abcc    ccba","..aac  caa..","...acbbca...","....baab....","....a......."];
 const FARM_EDGE=["                ","  cc cc   ccc cc"," c.bc.b ba.cb.c ","a.ab.aba.ba..abb","..a..a....a.....","................"];
 // วางลาย (หมุนได้ 0-3 = บน ขวา ล่าง ซ้าย) · ช่องว่าง: ใช้ under(i,j) ถ้ามี ไม่งั้นใช้สีหญ้าเข้ม
@@ -28,7 +64,7 @@ function stamp_(px,pat,ox,oy,rot,under){
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const ch=pat[j][i];let X=ox+i,Y=oy+j;
     if(rot===1){X=15-(oy+j);Y=ox+i}else if(rot===2){X=15-(ox+i);Y=15-(oy+j)}else if(rot===3){X=oy+j;Y=15-(ox+i)}
     if(X<0||Y<0||X>15||Y>15)continue;
-    if(ch===" ")px(X,Y,under?under(X,Y):"#4f9a3e");else if(ch!==".")px(X,Y,FARM_COL[ch])}
+    if(ch===" ")px(X,Y,under?under(X,Y):FARM_COL.hole);else if(ch!==".")px(X,Y,FARM_COL[ch])}
 }
 
 /* ---------------- พื้น ---------------- */
@@ -144,6 +180,14 @@ function paintGround_(buf,x,y,frame,T){
   if(ch==="~")return water();
   if(ch==="=")return planks(false);
   if(ch==="b")return planks(true);
+  if(CAVE_&&(ch==="_"||ch==="c"||ch==="C"||ch===":")){   // พื้นถ้ำ: ดินเข้มในโพรงเห็ด · แผ่นหินม่วงในห้องลำดับ
+    const mush=CAVE_==="mush",[b,l,k]=mush?["#4a3b3a","#5a4a46","#3a2d30"]:["#5a5470","#6d6684","#454058"];
+    noise(b,l,k,0.06,0.08,17);if(!mush){rect(0,0,16,1,l);rect(0,0,1,16,l);rect(0,15,16,1,k);rect(15,0,1,16,k)}
+    else if(H(5)<0.35){const i=2+Math.floor(H(6)*10),j=3+Math.floor(H(7)*9),c=H(8)<0.5?"#2ce8f5":"#b55088";px(i,j,c);px(i+1,j,c);px(i,j+1,"#c0cbdc")}
+    if(ch===":")rect(2,4,12,12,"#c8d8a0");return}
+  if(CAVE_&&ch==="#"){const front=T(x,y+1)!=="#"&&y<buf.h/16-1;
+    noise(front?"#6a5548":"#1c1620",front?"#7d6656":"#231b28",front?"#54423a":"#16111a",0.1,0.12,19);
+    if(front){rect(0,0,16,3,"#2a2028");rect(0,13,16,3,"#3a2d30");for(let i=0;i<16;i+=4)rect(i+Math.floor(H(i+20)*2),4,2,2+Math.floor(H(i+30)*4),"#8a7060")}return}
   if(ch==="_"){
     rect(0,0,16,16,"#a3adc2");
     for(let j=1;j<15;j++)for(let i=1;i<15;i++)if(hash2_(ox+i,oy+j,29)<0.06)px(i,j,"#949fb6");
@@ -325,6 +369,13 @@ function tallCanvas(kind,variant){
     // ต้นเมเปิลจาก Farm RPG: ต้นใหญ่ 2 แบบ (กลับด้าน) + ต้นเล็ก 1 แบบ
     const big=variant%3!==2,src=big?[90,0,50,48]:[71,13,20,35],m=mapleCrop_(src[0],src[1],src[2],src[3],variant%3===1);
     cv=document.createElement("canvas");cv.width=src[2];cv.height=src[3]+2;cv.getContext("2d").drawImage(m,0,0);
+  }else if(kind==="pine"){cv=pineCanvas_(variant);
+  }else if(kind==="bigmush"){   // เห็ดยักษ์ประจำดงเห็ดเศษส่วน (3 สี)
+    cv=document.createElement("canvas");cv.width=34;cv.height=44;const c=cv.getContext("2d"),R=(x,y,w,h,q)=>{c.fillStyle=q;c.fillRect(x,y,w,h)};
+    const [d,m,l]=[["#9e2835","#e43b44","#f6757a"],["#68386c","#b55088","#f6a5c8"],["#b86f1a","#feae34","#fee08b"]][variant%3];
+    R(12,20,10,22,"#181425");R(11,38,12,5,"#181425");R(13,20,8,21,"#e4c8a0");R(12,39,10,3,"#e4c8a0");R(18,20,3,22,"#b98f68");R(13,20,2,18,"#fbe8c8");
+    for(let y=0;y<22;y++){const w=Math.round(16.5*Math.sqrt(1-((21-y)/22)**2));R(17-w,y+1,w*2,1,"#181425");if(w>1&&y>0&&y<21){R(18-w,y+1,w*2-2,1,y>16?d:m);if(y<14)R(19-w,y+1,Math.max(1,Math.round(w*0.5)),1,l)}}
+    [[8,9,5,4],[19,5,5,4],[24,13,4,4],[14,14,4,3]].forEach(([x,y,w,h])=>{R(x,y+1,w,h-2,"#fff4dc");R(x+1,y,w-2,h,"#fff4dc")});R(6,22,22,2,"#b98f68");R(8,22,18,1,"#fbe8c8");
   }else if(kind==="tree"){
     if(variant%3===2){cv=pineCanvas_(variant);}
     else{

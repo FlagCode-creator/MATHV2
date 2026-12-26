@@ -1,7 +1,7 @@
-# สร้างภาพตัวเดินบนแผนที่: ตัวละคร 12 ตัว (heroes.png) และมอนสเตอร์ในทุ่ง 5 ชนิด (field_mons.png)
+# สร้างภาพตัวเดินบนแผนที่: ตัวละคร 12 ตัว (heroes.png) และมอนสเตอร์บนแผนที่ 9 ชนิด (field_mons.png · A-E ทุ่งหญ้า F-I ป่าเศษส่วน)
 # วาดเองทั้งหมดให้ตรงกับภาพใหญ่ใน assets/custom — แก้ชิ้นส่วนตัวอักษรด้านล่างแล้วรัน:  python tools/make_sprites.py
 # heroes.png: ช่อง 64x48 · แถวละตัว (ลำดับ = HERO_ATLAS.rows ใน js/critters.js) · idle 4, walk 6, attack 6 · เท้า y=44 กลางตัว x=26
-# field_mons.png: ช่อง 48x40 · แถว A-E · idle 4, walk 6, attack 4, hurt 2, death 4 · เท้า y=36 กลางตัว x=24
+# field_mons.png: ช่อง 48x40 · แถว A-I · idle 4, walk 6, attack 4, hurt 2, death 4 · เท้า y=36 กลางตัว x=24
 import math,os
 from PIL import Image,ImageDraw
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','packs')
@@ -194,7 +194,13 @@ BAT=["..b......b..",".bcb....bcb.",".bccb..bccb.",".bbbbbbbbbb.",".bccbbbbbbb.",
 RABBIT=["..ww....ww..",".wpww..wpww.",".wppw..wppw.",".wppw..wppw.",".wwpww.wpww.","..wwwwwwww..",".wwwwwwwwww.",".wwwkwwwkww.",".wwwkwwwkww.",".wpwwwpwwpw.","..wwwwwwww..","..WwwwwwwW..",".WwwqwwqwwW.",".WwwwqqwwwW.",".WwwwqqwwwW.",".WwwqwwqwwW.","..WWwwwwWW.."]
 CRAB=["...kk....kk...","...kk....kk...","....b....b....","..bbccbbbbbb..",".bccbbbbbbbbb.","bccbbbbbbbbbbb","bcbbwbbbbwbbba","bbbbbwbbwbbbba","bbbbbbwwbbbbaa",".abbbwbbwbbaa.","..aabbbbbaaa.."]
 BOAR=["......bbbb.bb.......",".....bbcbcbbbbb.bb..","....bcbcbbcbbbbbbab.","...bbbcbbbbbbbbbbbb.","..bbcbbbbcbbbbbbkbb.",".abbbbcbbbbbbbbbbbpp","aabbbbbbbbbbbbbbbbpP",".aabbbbbbbbbbbbbwppP","..abbbbbbbbbbbbbwwp.","..aaabbbbbbbabbbb...","...aaaaaaaaaaa......"]
-MP={'A':pal(a='265c42',b='3e9e3a',c='8ee04e'),'B':pal(a='3f2a75',b='6a3fae',c='9a6bd1'),'C':pal(p='f6a5b8',q='c24fd0'),
+MUSH=["......bbbbb......","....bbcwwbbbb....","..bbccwwbbbwbbb..",".bbccbbbbbwwwbbb.",".bcwwbbbbbbwbbbb.","bbwwwwbbbbbbbwwba","bbbwwbbwwbbbbwwba","abbbbbbwwbbbbbbaa",".aaaaaaaaaaaaaaa.","...ssssssssssS...","...sskssssksSS...","...sskssssksSS...","..ssrsskksrssSS..","..sssssssssssSS..","...SsssssssSSS...","...SSS....SSS...."]
+BEE=[".........bbbb...","......kkbbccbb..","....bbkkbccccbb.","..kkbbkbbccbbbbb",".kkbbkkbbbbkbbkb",".kbbkkbbbbbkbbkb","kkbbkkbbbbbbbbba",".kbbkkbbbbbbkkba",".kkbbkkbbbbbbaa.","..kkbbkkaaaaa...","....kkkk........"]
+FOX=[".....b.....b....",".....bb...bb....",".....bcb.bcb....",".....bbbbbbb....","....bbbbbbbbb...","....bbkbbbkbb...","....wbkbbbkbw...","....wwwwkwwww...",".....wwwwwww....","bb....bbbbb.....","bbb..bbbbbbrrrr.","wbb.bbbwwbbrwrr.","wwbbbbbwwwbrrwr.",".wwbbbbwwwbrwrr.","..bbbbbwwbbrrrr.",".....aabbaa....."]
+OWL=["a..........a","aa........aa","abbaaaaaabba","abbbbbbbbbba","abwwwbbwwwba","abwkwbbwkwba","abwwwyywwwba","abbbbyybbbba","aabccccccbaa","aabcocccobaa",".abccoccoba.","..abccccba..","...aaccaa..."]
+MP={'F':pal(a='9e2835',b='e43b44',c='f6757a',w='fff4dc',s='fbe8c8',S='d9a878',r='f6a5a0'),'G':pal(a='c47b22',b='feae34',c='fee761'),
+    'H':pal(a='9c3a1e',b='e0702a',c='4a2230',r='c8283a'),'I':pal(a='4a2c22',b='7a4a30',c='e4b98a',o='b8794c'),
+    'A':pal(a='265c42',b='3e9e3a',c='8ee04e'),'B':pal(a='3f2a75',b='6a3fae',c='9a6bd1'),'C':pal(p='f6a5b8',q='c24fd0'),
     'D':pal(a='9e2835',b='e43b2a',c='ff8a5c'),'E':pal(a='4a2c22',b='7a4a30',c='a8693f',p='f0a08a',P='c4705e')}
 def mstamp(im,rows,x,y,p):
     for j,r in enumerate(rows):
@@ -263,6 +269,45 @@ def mon(k,anim,f):
                 for q in range(5):
                     for w in(0,1):mpx(im,MX+lunge+x+w+st*q/4,MF-5+q,p['k'] if q==4 else p['a'])
         put(im,rows,lunge,(leg-bob if anim=='idle' else leg-1+bob) if leg else 0,p)
+    elif k=='F':
+        if anim=='idle':sx,sy=[(1,1),(1,1),(1.05,.94),(1.05,.94)][f]
+        if anim=='walk':sx,sy,up=[(1.08,.88,0),(.95,1.05,3),(.96,1.04,5),(.96,1.04,5),(1,1,2),(1.08,.88,0)][f]
+        if anim=='attack':sx,sy,up=[(1.12,.82,0),(1.16,.76,0),(.94,1.08,5),(1.06,.9,0)][f]
+        put(im,squash(MUSH,sx,sy),lunge,up,p)
+    elif k=='G':
+        fl={'idle':[0,1,0,1],'walk':[0,1,0,1,0,1],'attack':[1,0,1,0],'hurt':[1,1],'death':[1,1,1,1]}[anim][f]
+        up=0 if anim=='death' else 9+[0,1,1,0,-1,0][f]-(4 if anim=='attack' and f==2 else 0)
+        rows=squash(BEE,sx,sy);top=MF-up-len(rows)
+        if anim!='death':
+            for wx,big in((-3,1),(1,0)):              # ปีกใสสองข้าง กระพือขึ้น/กาง
+                for i in range(6):
+                    for j in range(7 if fl==0 else 4):
+                        X,Y=(MX+lunge+wx-i//2-(j//3 if fl==0 else i//2),top+2-j) if fl==0 else (MX+lunge+wx-i-1,top+2-j+i//3)
+                        mpx(im,X,Y,hx('d8ecff') if (i+j)%4 else hx('8fc0f0'))
+        put(im,rows,lunge,up,p)
+        if anim!='death':
+            for a,b in((4,-1),(5,-2),(5,-3),(1,-1),(0,-2)):mpx(im,MX+lunge+a,top+b,p['k'])
+            mpx(im,MX+lunge+6,top-4,p['b']);mpx(im,MX+lunge-1,top-3,p['b'])
+    elif k=='H':
+        leg=0 if anim=='death' else 3;bob={'idle':[0,0,1,1],'walk':[0,1,1,0,1,1]}.get(anim,[0]*4)[f]
+        if leg:
+            for n,x in enumerate((-2,2)):
+                st=[0,2,3,0,-2,-3][(f+n*3)%6] if anim=='walk' else 0
+                for q in range(4):
+                    for w in(0,1):mpx(im,MX+lunge+x+w+st*q/3,MF-4+q,p['c'] if q>1 else p['b'])
+        put(im,squash(FOX,sx,sy),lunge,(leg-bob if anim=='idle' else leg-1+bob) if leg else 0,p)
+    elif k=='I':
+        fl={'idle':[0,1,2,1],'walk':[0,1,2,2,1,0],'attack':[2,2,0,1],'hurt':[1,2],'death':[2,2,2,2]}[anim][f]
+        up=0 if anim=='death' else 8+[0,1,1,0,0,1][f]-(4 if anim=='attack' and f==2 else 0)
+        rows=squash(OWL,sx,sy);cy=MF-up-len(rows)+max(1,len(rows)//2)
+        for s in(-1,1):   # ปีกกว้างปลายขนเป็นแฉก
+            for i in range(10):
+                top={0:-6+abs(i-7)*.8,1:-3+abs(i-5)*.3,2:-1+i*.5}[fl];bot={0:3-i*.4+(i%3==2),1:4-i*.1+(i%3==2),2:6+i*.4+(i%3==2)}[fl]
+                if anim=='death':top,bot=0,2
+                for y in range(int(top),int(bot)+1): mpx(im,MX+lunge+s*(5+i)-(s<0),cy+y,p['a'] if y>bot-1.5 else p['o'] if y<top+1.5 else p['b'])
+        put(im,rows,lunge,up,p)
+        if anim!='death':
+            for a in(-3,-2,1,2):mpx(im,MX+lunge+a,MF-up,p['y'])
     moutline(im)
     if anim=='death' and f>1:
         for y in range(MH):
@@ -281,4 +326,4 @@ def atlas(rows,anims,draw,w,h,name):
     im.save(os.path.join(OUT,name),optimize=True);print(name,im.size)
 if __name__=='__main__':
     atlas(list(C),HERO_ANIMS,lambda k,a,f:frame(C[k],a,f),CW,CH,'heroes.png')
-    atlas('ABCDE',MON_ANIMS,mon,MW,MH,'field_mons.png')
+    atlas('ABCDEFGHI',MON_ANIMS,mon,MW,MH,'field_mons.png')

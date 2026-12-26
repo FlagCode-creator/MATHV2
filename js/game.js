@@ -20,7 +20,7 @@ function goBack(){if(navBack==="explore")resumeExplore();else goMap()}
 // เพลงของแต่ละหน้าจอ (undefined = เล่นเพลงเดิมต่อ · null = เงียบ)
 function screenTrack_(id){
   if(id==="title"||id==="map")return "village";
-  if(id==="explore")return typeof X!=="undefined"&&X&&X.mapId==="field"?"field":"village";
+  if(id==="explore"){const m=typeof X!=="undefined"&&X?X.mapId:"";return m==="field"?"field":regionOf_(m).id==="w2"?"forest":"village"}
   if(id==="battle")return typeof B!=="undefined"&&B&&B.kind==="boss"?"boss":"battle";
   if(id==="result")return null;
   return undefined;
@@ -666,7 +666,7 @@ async function endBattle_(won){
   $("result-next").classList.toggle("hidden",ex||!won||!nxt);
   $("result-retry").classList.toggle("hidden",ex);$("result-map").classList.toggle("hidden",ex);
   $("result-explore").classList.toggle("hidden",!ex);
-  $("result-explore").textContent=ex&&!won?"🏠 กลับหมู่บ้าน":"🧭 ผจญภัยต่อ";
+  $("result-explore").textContent=ex&&!won?"🏠 กลับไปพัก":"🧭 ผจญภัยต่อ";
   showScreen("result");
   if(ups.length){SFX.levelUp();spriteFx_("levelup",{scale:2.2,fps:20});await sleep(1600);await playDialog([{...LINES.levelUp,text:`${LINES.levelUp.text} (Lv.${save.level} · HP ${effMaxHp()} · ATK ${effAtk()}) และได้แต้มทักษะ +${ups.length} — ไปอัปได้ที่ "🌳 ทักษะ"`}])}
   if(finalCleared)await playDialog(FINAL_VICTORY);

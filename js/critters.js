@@ -2,8 +2,8 @@
    - ชาวบ้าน: Mana Seed Farmer (Seliel the Shaper) — ประกอบชั้นเสื้อผ้า + เปลี่ยนสีแล้ว เดินได้ 4 ทิศจริง
    - ไก่ ลูกเจี๊ยบ วัว: Farm RPG Tiny Asset Pack — เดินเล่นรอบ ๆ ไม่ขวางทาง */
 
-const PACK_IMG={};
-function packImg_(name){if(!PACK_IMG[name]){const i=new Image();i.src="assets/packs/"+name+".png?v=1";PACK_IMG[name]=i}return PACK_IMG[name]}
+const PACK_IMG={},PACK_VER={field_mons:2};   // แก้ภาพไหน เพิ่มเลขของภาพนั้น
+function packImg_(name){if(!PACK_IMG[name]){const i=new Image();i.src="assets/packs/"+name+".png?v="+(PACK_VER[name]||1);PACK_IMG[name]=i}return PACK_IMG[name]}
 
 /* ---- ชาวบ้าน Mana Seed: 15 ช่อง 64×64 — ยืน(ลง ขึ้น ขวา) · เดินลง×3 · เดินขึ้น×3 · เดินขวา×6 ---- */
 const MS_SHEETS={ms_villager_f:1,ms_villager_m:1};
@@ -93,9 +93,10 @@ const NIGHT_MON={
 };
 const TINY_FOOT=58,TINY_CX=52;
 const NIGHT_STATE={day:-1,gone:{}};   // ปีศาจที่ถูกปราบแล้วในคืนนี้
-// มอนสเตอร์ประจำทุ่ง 5 ชนิด (field_mons.png สร้างจาก tools/make_sprites.py) · body = [ครึ่งกว้าง, สูง] ของตัว (px) ใช้คิดระยะโดนตี
+// มอนสเตอร์ประจำทุ่ง 5 ชนิด + ป่า 4 ชนิด (field_mons.png สร้างจาก tools/make_sprites.py) · body = [ครึ่งกว้าง, สูง] ของตัว (px) ใช้คิดระยะโดนตี
 const FIELD_FRAMES={idle:4,walk:6,attack01:4,hurt:2,death:4},FIELD_COL={idle:0,walk:4,attack01:10,hurt:14,death:16};
-const FIELD_MON={fmA:{row:0,body:[10,15]},fmB:{row:1,body:[15,24]},fmC:{row:2,body:[7,19]},fmD:{row:3,body:[15,18]},fmE:{row:4,body:[11,17]}};
+const FIELD_MON={fmA:{row:0,body:[10,15]},fmB:{row:1,body:[15,24]},fmC:{row:2,body:[7,19]},fmD:{row:3,body:[15,18]},fmE:{row:4,body:[11,17]},
+  fmF:{row:5,body:[9,17]},fmG:{row:6,body:[10,22]},fmH:{row:7,body:[9,18]},fmI:{row:8,body:[14,23]}};
 packImg_("field_mons");
 const monFrames_=kind=>FIELD_MON[kind]?FIELD_FRAMES:NIGHT_MON[kind].frames;
 const monKind_=m=>m.night||m.tiny;

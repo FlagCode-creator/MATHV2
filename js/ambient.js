@@ -52,11 +52,12 @@ function grassOver_(c,fx,fy,camX,camY,now){
 function ambientOver_(c,camX,camY,vw,vh,now,dt){
   if(!X.amb||X.amb.map!==X.mapId){ambientInit_();X.amb.map=X.mapId}
   if(X.m.interior){interiorLight_(c,camX,camY,now);drawEmotes_(c,camX,camY,now);return}   // ในบ้าน: ไม่มีท้องฟ้า/กลางคืน
+  if(X.m.cave){caveLight_(c,camX,camY,vw,vh,now);drawEmotes_(c,camX,camY,now);return}
   const A=X.amb,sec=dt/1000,{dark,warm}=dayLight_(dayPhase_(now));
   // ใบไม้ร่วงจากต้นไม้ในจอ
   if(now-A.lastLeaf>260&&A.leaves.length<18){A.lastLeaf=now;
     const tx=Math.floor(rnd_(camX,camX+vw)/TS),ty=Math.floor(rnd_(camY,camY+vh)/TS);
-    if(X.m.rows[ty]&&X.m.rows[ty][tx]==="T")A.leaves.push({x:tx*TS+rnd_(-10,24),y:ty*TS-rnd_(20,40),t0:now,c:pickOne(["#6fbf4a","#9ad35a","#e9b949","#d9823b"]),s:rnd_(0,6)})}
+    if(X.m.rows[ty]&&X.m.rows[ty][tx]==="T")A.leaves.push({x:tx*TS+rnd_(-10,24),y:ty*TS-rnd_(20,40),t0:now,c:pickOne(LEAF_COL[themeAt_(X.mapId,tx,ty)]||["#6fbf4a","#9ad35a","#e9b949","#d9823b"]),s:rnd_(0,6)})}
   A.leaves=A.leaves.filter(l=>now-l.t0<3200);
   A.leaves.forEach(l=>{const k=(now-l.t0)/1000;const x=l.x+Math.sin(k*2.4+l.s)*7+k*5-camX,y=l.y+k*14-camY;
     c.globalAlpha=Math.min(1,(3.2-k)*1.5);c.fillStyle=l.c;c.fillRect(x,y,2,Math.sin(k*5+l.s)>0?2:1);c.globalAlpha=1});
@@ -69,6 +70,11 @@ function ambientOver_(c,camX,camY,vw,vh,now,dt){
   // เงาเมฆลอยผ่าน
   A.clouds.forEach(cl=>{cl.x+=cl.v*sec;if(cl.x-cl.rx>X.W*TS)cl.x=-cl.rx;
     c.fillStyle="rgba(20,30,60,.07)";c.beginPath();c.ellipse(cl.x-camX,cl.y-camY,cl.rx,cl.ry,0,0,Math.PI*2);c.ellipse(cl.x+cl.rx*0.6-camX,cl.y-cl.ry*0.4-camY,cl.rx*0.6,cl.ry*0.8,0,0,Math.PI*2);c.fill()});
+  // หมอกในป่าหมอกอัตราส่วน (ค่อย ๆ จางเข้า-ออกตามโซน)
+  X.fog=clamp((X.fog||0)+(X.zone==="I"?1:-1)*sec*0.6,0,1);
+  if(X.fog>0){c.fillStyle=`rgba(150,190,205,${0.10*X.fog})`;c.fillRect(0,0,vw,vh);
+    for(let i=0;i<7;i++){const w=vw+160,x=((i*137+now*(0.006+i*0.0012)-camX*0.6)%w+w)%w-80,y=((i*61-camY*0.6)%(vh+60)+vh+60)%(vh+60)-30;
+      c.fillStyle=`rgba(214,236,242,${0.11*X.fog})`;c.beginPath();c.ellipse(x,y,70+i%3*18,13+i%2*5,0,0,Math.PI*2);c.ellipse(x+34,y-6,44,9,0,0,Math.PI*2);c.fill()}}
   // แสงเย็น
   if(warm>0.005){c.fillStyle=`rgba(255,130,50,${warm})`;c.fillRect(0,0,vw,vh)}
   // กลางคืน: มืดลง เว้นแสงรอบตะเกียงและรอบตัวผู้เล่น
@@ -92,6 +98,19 @@ function ambientOver_(c,camX,camY,vw,vh,now,dt){
     c.globalCompositeOperation="source-over";
   }
   drawEmotes_(c,camX,camY,now);
+}
+
+const LEAF_COL={H:["#d9702a","#f5b041","#9c3a1e"],I:["#3a8590","#7cc0b8"],G:["#d0c94e","#93a733","#fee761"]};
+// ในถ้ำ: มืด เว้นแสงรอบตัวผู้เล่นและเห็ดเรืองแสง (m.glow = [[x,y,สี]])
+function caveLight_(c,camX,camY,vw,vh,now){
+  let d=X.darkCv;if(!d||d.width!==Math.ceil(vw)||d.height!==Math.ceil(vh)){d=X.darkCv=document.createElement("canvas");d.width=Math.ceil(vw);d.height=Math.ceil(vh)}
+  const dc=d.getContext("2d"),at=(x,y)=>[x*TS+8-camX,y*TS+4-camY],glow=X.m.glow||[];
+  dc.globalCompositeOperation="source-over";dc.clearRect(0,0,d.width,d.height);dc.fillStyle="rgba(8,6,24,.66)";dc.fillRect(0,0,d.width,d.height);dc.globalCompositeOperation="destination-out";
+  const hole=(x,y,r,a)=>{const g=dc.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,"rgba(0,0,0,0)");dc.fillStyle=g;dc.fillRect(x-r,y-r,r*2,r*2)};
+  hole(...at(X.p.fx,X.p.fy),50,0.95);glow.forEach(([x,y],i)=>hole(...at(x,y),36+Math.sin(now/600+i*2)*4,0.85));
+  c.drawImage(d,0,0);c.globalCompositeOperation="lighter";
+  glow.forEach(([x,y,col],i)=>{const [gx,gy]=at(x,y),g=c.createRadialGradient(gx,gy,0,gx,gy,26);c.globalAlpha=0.3+0.08*Math.sin(now/600+i*2);g.addColorStop(0,col);g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect(gx-26,gy-26,52,52)});
+  c.globalAlpha=1;c.globalCompositeOperation="source-over";
 }
 
 /* ---- ฟองอารมณ์เหนือหัว ---- */
