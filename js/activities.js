@@ -143,7 +143,7 @@ async function hopTo_(i){
   if(X===map)X.frog=null;
 }
 function drawFrog_(ents,c,camX,camY,now){
-  const f=X.frog,k=f?Math.min(1,(now-f.t0)/f.ms):1,at=f?f.from+(f.to-f.from)*k:frogAt_(),h=f?Math.sin(k*Math.PI)*14:0,x=Math.round((37+at)*TS+8-camX),y=Math.round(84*TS+4-h-camY);
+  const f=X.frog,k=f?Math.min(1,(now-f.t0)/f.ms):1,at=f?f.from+(f.to-f.from)*k:frogAt_(),h=f?Math.sin(k*Math.PI)*14:0,x=snap_((37+at)*TS+8-camX),y=snap_(84*TS+4-h-camY);
   const q=act_("G1").q,cut=q.text.indexOf(" แล้ว");
   tag_(42.5*TS-camX,82.6*TS-camY,cut>0?[q.text.slice(0,cut),q.text.slice(cut+1)]:q.text,{bg:act_("G1").n?"#d8f5b0":"#fee761"});
   ents.push({y:84.4,draw:()=>{const R=px_(c,x,y);R(-6,-6,12,6,"#181425");R(-5,-9,4,4,"#181425");R(1,-9,4,4,"#181425");R(-5,-5,10,4,"#63c74d");R(-3,-2,6,1,"#d8f5b0");R(-4,-8,2,2,"#fff");R(2,-8,2,2,"#fff");R(-3,-7,1,1,"#181425");R(3,-7,1,1,"#181425");R(-7,-2,2,2,"#3e8948");R(5,-2,2,2,"#3e8948")}});
@@ -230,7 +230,7 @@ function foxCaught_(f,a,now){
 }
 function drawChase_(ents,c,camX,camY,now){
   const C=X.chase,a=act_("H2"),p=X.p,im=packImg_("field_mons");
-  C.foxes.forEach(f=>ents.push({y:f.fy,draw:()=>{const x=Math.round(f.fx*TS+8-camX),y=Math.round(f.fy*TS+TS-camY);shade_(c,x,y,8);
+  C.foxes.forEach(f=>ents.push({y:f.fy,draw:()=>{const x=snap_(f.fx*TS+8-camX),y=snap_(f.fy*TS+TS-camY);shade_(c,x,y,8);
     c.save();c.translate(x,y);if(f.flip)c.scale(-1,1);if(im.naturalWidth)c.drawImage(im,(4+Math.floor(now/80+f.i)%6)*48,7*40,48,40,-24,-37,48,40);
     c.fillStyle="#181425";c.fillRect(-14,-14,8,9);c.fillStyle="#e4c8a0";c.fillRect(-13,-13,6,7);c.fillStyle="#8a5a32";c.fillRect(-12,-15,4,2);c.restore();   // ถุงของที่ขโมยมา
     tag_(x,y-24,f.t,{size:8,bg:f.cool?"#fbd0d0":"#fff4dc"})}}));

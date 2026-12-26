@@ -1,6 +1,7 @@
 # สร้างภาพตัวเดินบนแผนที่: ตัวละคร 12 ตัว (heroes.png) และมอนสเตอร์บนแผนที่ 9 ชนิด (field_mons.png · A-E ทุ่งหญ้า F-I ป่าเศษส่วน)
 # วาดเองทั้งหมดให้ตรงกับภาพใหญ่ใน assets/custom — แก้ชิ้นส่วนตัวอักษรด้านล่างแล้วรัน:  python tools/make_sprites.py
-# heroes.png: ช่อง 64x48 · แถวละตัว (ลำดับ = HERO_ATLAS.rows ใน js/critters.js) · idle 4, walk 6, attack 6 · เท้า y=44 กลางตัว x=26
+# heroes.png: ช่อง 64x48 · แถวละตัว (ลำดับ = HERO_ATLAS.rows ใน js/critters.js) · idle 6, walk 8, attack 10, blink 1 · เท้า y=44 กลางตัว x=26
+# การเด้ง เอน ยืด/ยุบ และแสงฟันดาบ ทำตอนเล่นใน js/motion.js (ลื่นกว่าพิกเซล) → เฟรมในภาพไม่ต้องขยับขึ้นลงเอง
 # field_mons.png: ช่อง 48x40 · แถว A-I + J-M (มอนชนิดที่ 2 ของป่า) · idle 4, walk 6, attack 4, hurt 2, death 4 · เท้า y=36 กลางตัว x=24
 import math,os
 from PIL import Image,ImageDraw
@@ -69,12 +70,15 @@ def outline(im):
         for x in range(CW):
             if q[x,y][3]==0 and any(0<=x+a<CW and 0<=y+b<CH and q[x+a,y+b][3] for a,b in((1,0),(-1,0),(0,1),(0,-1))): im.putpixel((x,y),INK)
     return im
-WALK=[(-3,0,3,0),(-2,0,2,1),(0,0,0,2),(3,0,-3,0),(2,1,-2,0),(0,2,0,0)]
+# ก้าวขา 8 จังหวะ: ขาที่กำลังก้าวไปข้างหน้าจะยกขึ้น
+def _leg(t):return round(3.3*math.cos(t)),round(2.2*max(0,-math.sin(t)))
+WALK=[_leg(f*math.pi/4)+_leg(f*math.pi/4+math.pi) for f in range(8)]
+SW=[0,1,1,1,0,-1,-1,-1]   # แขนแกว่งสวนกับขา
 D=math.radians
 def weapon(im,c,anim,f,hx_,hy,front):
     w=c['wpn'];atk=anim=='attack'
     if w in('sword','fire','ruler','dagger','rapier'):
-        ang={'attack':[100,125,140,20,-25,-30][f]}.get(anim,62)
+        ang=[82,112,134,144,62,4,-18,-24,-20,22][f] if atk else 62+SW[f]*7 if anim=='walk' else 62+[0,0,2,4,4,2][f]
         L={'sword':14,'fire':15,'ruler':12,'dagger':9,'rapier':15}[w]
         cols={'sword':['ffffff','c0cbdc','8b9bb4'],'fire':['fee761','feae34','e43b44'],'ruler':['fee08b','feae34'],'dagger':['ffffff','8b9bb4'],'rapier':['ffffff','c0cbdc']}[w]
         if not atk and w!='dagger':L-=3
@@ -83,7 +87,7 @@ def weapon(im,c,anim,f,hx_,hy,front):
         if w not in('ruler',):
             rod(im,hx_+math.cos(D(ang))*2,hy-math.sin(D(ang))*2,D(ang+90),-2,2,['feae34'])
     elif w=='staff':
-        ang={'attack':[90,105,110,70,60,75][f]}.get(anim,90)
+        ang=[90,98,108,113,82,60,54,60,74,86][f] if atk else 90+SW[f]*4 if anim=='walk' else 90
         rod(im,hx_,hy,D(ang),-5 if anim!='attack' else -6,10,['b86f50','733e39'])
         ox,oy=hx_+math.cos(D(ang))*12,hy-math.sin(D(ang))*12
         a,b,l=c['orb']
@@ -91,40 +95,33 @@ def weapon(im,c,anim,f,hx_,hy,front):
             for j in range(-2,3):
                 if abs(i)+abs(j)<=3: px(im,ox+i,oy+j,hx(l if i<0 and j<0 else a if i+j>1 else b))
     elif w=='wand':
-        ang={'attack':[100,120,130,35,15,30][f]}.get(anim,60)
+        ang=[72,100,122,132,72,28,12,18,34,50][f] if atk else 60+SW[f]*7 if anim=='walk' else 60+[0,0,2,4,4,2][f]
         rod(im,hx_,hy,D(ang),-1,7,['feae34'])
         ox,oy=hx_+math.cos(D(ang))*9,hy-math.sin(D(ang))*9
         for i,j in((0,0),(1,0),(-1,0),(0,1),(0,-1),(2,0),(-2,0),(0,-2),(1,1),(-1,1)): px(im,ox+i,oy+j,hx('fff3b0' if (i,j)==(0,0) else 'ff77a8'))
     elif w=='bow':
-        pull=[0,2,4,4,0,0][f] if atk else 0
+        pull=[0,1,3,4,4,0,0,0,0,0][f] if atk else 0
         bx=hx_+1
         for t in range(-7,8):
             q=3.2*math.cos(t/7*math.pi/2); px(im,bx+q,hy+t,hx('b86f50'));px(im,bx+q+1,hy+t,hx('733e39'))
             px(im,bx-pull*(1-abs(t)/7),hy+t,hx('ffffff'))
-        if atk and f<4: rod(im,bx-pull,hy,0,0,10,['fee08b']);px(im,bx-pull+11,hy,hx('ffffff'))
+        if atk and f<5: rod(im,bx-pull,hy,0,0,10,['fee08b']);px(im,bx-pull+11,hy,hx('ffffff'))
     elif w=='xbow':
         rod(im,hx_,hy,0 if atk else D(-20),-3,8,['8b9bb4','733e39'])
         for t in range(-5,6): px(im,hx_+7-abs(t)*.5,hy+t+(0 if atk else 2),hx('b86f50'))
-        if atk and f<3: rod(im,hx_,hy-1,0,2,11,['ffffff'])
-def fxlayer(im,c,f):   # แสงของท่าโจมตี (ไม่มีเส้นขอบ)
-    w=c['wpn'];d=ImageDraw.Draw(im)
-    if w in('sword','fire','ruler','dagger','rapier') and f in(3,4):
-        R={'sword':20,'fire':21,'ruler':17,'dagger':14,'rapier':20}[w]
-        col={'fire':['fee761','feae34'],'ruler':['fff3b0','fee08b']}.get(w,['ffffff','c0cbdc'])
-        ox,oy=CX+3,FOOT-10
-        for deg in range(-35,105):
-            t=(deg+35)/140;th=(1-t)*(6 if f==3 else 3)
-            if f==4 and deg>50:continue
-            for k in range(int(th*2)+1):
-                r=R-k/2;px(im,ox+math.cos(D(deg))*r,oy-math.sin(D(deg))*r,hx(col[0] if k<th*1.4 else col[1]))
+        if atk and f<5: rod(im,hx_,hy-1,0,2,11,['ffffff'])
 def frame(c,anim,f):
-    p=c['p'];im=Image.new('RGBA',(CW,CH));bob=0;lean=0
-    if anim=='idle':bob=[0,0,1,1][f]
-    if anim=='walk':bob=[0,-1,-1,0,-1,-1][f]
-    if anim=='attack':lean=[-1,-2,-2,3,3,1][f];bob=[0,0,0,1,1,0][f]
+    p=c['p'];im=Image.new('RGBA',(CW,CH));bob=0;lean=0;nod=0;head=c['head'];blink=anim=='blink'
+    if blink:anim='idle'
+    if anim=='idle':nod=[0,0,0,1,1,0][f]
+    if anim=='walk':nod=[1,0,0,0,1,0,0,0][f]
+    if anim=='attack':
+        lean=([0,-1,-1,-1,-1,0,-1,-1,0,0] if c['wpn'] in('bow','xbow') else [0,-1,-2,-2,1,3,3,3,2,1])[f];bob=[0,0,0,0,0,1,1,1,1,0][f]
+    if blink and head is not KNIGHT:   # หลับตา: ลบแถวบนของลูกตา
+        e=next(i for i,q in enumerate(head) if q.count('k')>1);head=head[:e]+[head[e].replace('k','s')]+head[e+1:]
     robe=c.get('robe');bh=len(c['body']);legh=4 if not robe else 1
     by=FOOT-legh-bh+bob;x0=CX-6+lean//2
-    hy0=by-len(c['head'])+ (5 if c['head'] is WIZ else 1);hx0=CX-7+lean
+    hy0=by-len(head)+nod+(5 if c['head'] is WIZ else 1);hx0=CX-7+lean
     # หลัง
     b=c.get('back')
     if b=='long':
@@ -135,7 +132,7 @@ def frame(c,anim,f):
             for i in range(-2,2): px(im,x0+i+1,by+j,hx('124e89' if i<0 else '0f7fc4'))
     if b=='quiver':
         rod(im,x0+1,by+4,D(115),0,9,['733e39','b86f50','733e39']);[px(im,x0-4+i,by-6-(i%2),hx('ffffff')) for i in range(4)]
-    sway=[0,1,2,1,2,1][f] if anim=='walk' else (f>1)*1 if anim=='idle' else 2
+    sway=[1,2,3,2,1,2,3,2][f] if anim=='walk' else [0,0,1,1,1,0][f] if anim=='idle' else 2
     if b=='scarf':
         for j in range(7): px(im,x0-j+2,by+(j*sway)//5,p['d']);px(im,x0-j+2,by+1+(j*sway)//5,p['e'])
     if b in('cape','royal'):
@@ -145,33 +142,33 @@ def frame(c,anim,f):
             for i in range(w+2): px(im,x0+3-i,by+j,(p[col[0]] if i>w-1 else p[col[1]]) if b=='cape' else hx(col[0] if i>w-1 else col[1]))
     # ขา
     if not robe:
-        a1,u1,a2,u2=WALK[f] if anim=='walk' else ((-3,0,3,0) if anim=='attack' and f>2 else (-2,0,2,0))
+        a1,u1,a2,u2=WALK[f] if anim=='walk' else ((-3,0,3,0) if anim=='attack' and 4<=f<9 else (-2,0,2,0))
         for (dx,up,back) in((a1,u1,1),(a2,u2,0)):
             for j in range(legh):
                 for i in range(3):
                     cc=p[c['shoe']] if j>=legh-2 else p[c['leg']]
-                    t=(j+1)/legh; px(im,CX-1+round(dx*t)+i,by+bh+j-up*(t>.4) - (bob if anim=='walk' else 0)*(t>.6),cc)
+                    t=(j+1)/legh; px(im,CX-1+round(dx*t)+i,by+bh+j-up*(t>.4),cc)
     # มือ/อาวุธ
     if anim=='attack':
-        hnd=[(-1,-1),(-3,-3),(-3,-4),(7,0),(7,3),(5,3)][f] if c['wpn'] not in('bow','xbow','staff') else ([(4,-1)]*6)[f]
-        if c['wpn']=='staff':hnd=[(5,0),(4,-3),(4,-4),(7,-3),(8,-2),(6,0)][f]
-    else: hnd=(5,2)
-    HX,HY=CX+hnd[0]+lean//2,by+3+hnd[1]-(1 if anim=='walk' and f%3==1 else 0)
-    if c['wpn'] in('sword','fire','ruler','dagger','rapier') and anim=='attack' and f<3: weapon(im,c,anim,f,HX,HY,0)
+        hnd=[(2,0),(-2,-2),(-3,-4),(-3,-4),(5,-3),(8,0),(7,3),(6,3),(6,3),(5,2)][f] if c['wpn'] not in('bow','xbow','staff') else (4,-1)
+        if c['wpn']=='staff':hnd=[(5,1),(5,-1),(4,-3),(4,-4),(6,-4),(8,-3),(8,-2),(8,-2),(7,0),(6,1)][f]
+    else: hnd=(5+(SW[f] if anim=='walk' else 0),2+(nod if anim=='idle' else 0))
+    HX,HY=CX+hnd[0]+lean//2,by+3+hnd[1]
+    if c['wpn'] in('sword','fire','ruler','dagger','rapier') and anim=='attack' and f<4: weapon(im,c,anim,f,HX,HY,0)
     body=c['body']
     stamp(im,body,x0,by,p)
     if robe and anim=='walk':   # ชายเสื้อพลิ้ว + ปลายเท้า
-        s=1 if f in(1,2) else -1 if f in(4,5) else 0
+        s=SW[f]
         px(im,CX+2+s*2,FOOT-1,hx('733e39'));px(im,CX+3+s*2,FOOT-1,hx('733e39'));px(im,CX-3-s,FOOT-1,hx('733e39'))
     elif robe:
         for q in(-3,-2,2,3):px(im,CX+q,FOOT-1,hx('733e39'))
-    stamp(im,c['head'],hx0,hy0,p)
+    stamp(im,head,hx0,hy0,p)
     if c['head'] is GIRL:
         for i,j,q in((1,1,'4fb7f0'),(2,2,'0f7fc4'),(3,1,'4fb7f0'),(1,3,'0f7fc4'),(3,3,'0f7fc4')):px(im,hx0+i,hy0+j,hx(q))
     if c.get('plume'):
         d_,m,l=[hx(q) for q in c['plume']]
         for i,j,q in((7,-1,m),(6,-1,m),(6,-2,l),(5,-2,m),(7,-2,l),(5,-3,l),(4,-3,m),(6,-3,l),(3,-3,d_),(3,-2,m),(4,-2,m),(2,-2,d_),(2,-1,m),(3,-1,d_),(1,-1,d_),(1,0,d_)):px(im,hx0+i,hy0+j,q)
-    if c['wpn'] and not (c['wpn'] in('sword','fire','ruler','dagger','rapier') and anim=='attack' and f<3): weapon(im,c,anim,f,HX,HY,1)
+    if c['wpn'] and not (c['wpn'] in('sword','fire','ruler','dagger','rapier') and anim=='attack' and f<4): weapon(im,c,anim,f,HX,HY,1)
     # แขน + มือ
     sx,sy=CX+2+lean//2,by+2;n=6
     for i in range(n+1):
@@ -179,12 +176,11 @@ def frame(c,anim,f):
         cc=p['s'] if t>.75 else p[c['arm']]
         px(im,X,Y,cc);px(im,X,Y+1,p['S'] if t>.75 else p[c['arm'] if c['arm'] in 'sw' else 'a'])
     if c.get('shield'):
-        sxx=x0-1-(1 if anim=='attack' and f>2 else 0);
+        sxx=x0-1-(1 if anim=='attack' and f>3 else 0);
         for j,r in enumerate([".bbb.","bbwbb","bwwwb","bbwbb","abwba",".aba."]):
             for i,q in enumerate(r):
                 if q!='.':px(im,sxx+i,by+1+j,p[q] if q!='w' else hx('ffffff' if c['wpn']=='sword' else 'feae34'))
     outline(im)
-    if anim=='attack':fxlayer(im,c,f)
     return im
 
 # ---------------- มอนสเตอร์ในทุ่ง ----------------
@@ -237,7 +233,7 @@ def mon(k,anim,f):
         put(im,squash(SLIME,sx,sy),lunge,up,p)
     elif k=='B':
         fl={'idle':[0,1,2,1],'walk':[0,1,2,2,1,0],'attack':[2,2,0,1],'hurt':[1,2],'death':[2,2,2,2]}[anim][f]
-        up=0 if anim=='death' else 9+[0,1,1,0,0,1][f] - (5 if anim=='attack' and f==2 else 0)
+        up=0 if anim=='death' else 9 - (5 if anim=='attack' and f==2 else 0)
         rows=squash(BAT,sx,sy);cy=MF-up-len(rows)+max(1,len(rows)//2)
         for s in(-1,1):   # ปีก 3 จังหวะ: ยกขึ้น / กาง / หุบลง
             for i in range(11):
@@ -282,7 +278,7 @@ def mon(k,anim,f):
         put(im,squash(MUSH,sx,sy),lunge,up,p)
     elif k=='G':
         fl={'idle':[0,1,0,1],'walk':[0,1,0,1,0,1],'attack':[1,0,1,0],'hurt':[1,1],'death':[1,1,1,1]}[anim][f]
-        up=0 if anim=='death' else 9+[0,1,1,0,-1,0][f]-(4 if anim=='attack' and f==2 else 0)
+        up=0 if anim=='death' else 9-(4 if anim=='attack' and f==2 else 0)
         rows=squash(BEE,sx,sy);top=MF-up-len(rows)
         if anim!='death':
             for wx,big in((-3,1),(1,0)):              # ปีกใสสองข้าง กระพือขึ้น/กาง
@@ -304,7 +300,7 @@ def mon(k,anim,f):
         put(im,squash(FOX,sx,sy),lunge,(leg-bob if anim=='idle' else leg-1+bob) if leg else 0,p)
     elif k=='I':
         fl={'idle':[0,1,2,1],'walk':[0,1,2,2,1,0],'attack':[2,2,0,1],'hurt':[1,2],'death':[2,2,2,2]}[anim][f]
-        up=0 if anim=='death' else 8+[0,1,1,0,0,1][f]-(4 if anim=='attack' and f==2 else 0)
+        up=0 if anim=='death' else 8-(4 if anim=='attack' and f==2 else 0)
         rows=squash(OWL,sx,sy);cy=MF-up-len(rows)+max(1,len(rows)//2)
         for s in(-1,1):   # ปีกกว้างปลายขนเป็นแฉก
             for i in range(10):
@@ -337,7 +333,7 @@ def mon(k,anim,f):
                     for w in(0,1):mpx(im,MX+lunge+x+w+st*q/2,MF-3+q,p['k'] if q==2 else p['a'])
         put(im,squash(RACCOON,sx,sy),lunge,(leg-bob if anim=='idle' else leg-1+bob) if leg else 0,p)
     elif k=='M':
-        up=0 if anim=='death' else 5+[0,1,2,1,0,-1][f]
+        up=0 if anim=='death' else 5
         put(im,squash(GHOST,sx,sy),lunge,up,p)
         if anim=='attack' and f==2:
             for q in range(5): mpx(im,MX+lunge+9+q%2,MF-20+q*2,p['Y'])
@@ -348,7 +344,7 @@ def mon(k,anim,f):
                 if (x+y*2)%(4 if f==2 else 2)==0: im.putpixel((x,y),(0,0,0,0))
     return im
 
-HERO_ANIMS=[('idle',4),('walk',6),('attack',6)]
+HERO_ANIMS=[('idle',6),('walk',8),('attack',10),('blink',1)]
 MON_ANIMS=[('idle',4),('walk',6),('attack',4),('hurt',2),('death',4)]
 def atlas(rows,anims,draw,w,h,name):
     n=sum(c for _,c in anims);im=Image.new('RGBA',(w*n,h*len(rows)))

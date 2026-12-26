@@ -38,7 +38,7 @@ function objsTags_(c){
   const pb=X.tagHero;   // กรอบตัวผู้เล่นบนจอ: ป้ายที่บังตัวผู้เล่นจะโปร่งแสง
   X.tags.forEach(t=>{
     const lines=[].concat(t.text),f=t.size||7,pie=t.pie?13:0;c.font=`600 ${f}px Kanit,sans-serif`;
-    const w=Math.ceil(Math.max(...lines.map(l=>c.measureText(l).width)))+6+pie,h=lines.length*(f+1.5)+3,x=Math.round(t.x-w/2),y=Math.round(t.y-h);
+    const w=Math.ceil(Math.max(...lines.map(l=>c.measureText(l).width)))+6+pie,h=lines.length*(f+1.5)+3,x=snap_(t.x-w/2),y=snap_(t.y-h);
     c.globalAlpha=pb&&x<pb[0]+7&&x+w>pb[0]-7&&y<pb[1]-2&&y+h>pb[1]-20?0.4:1;
     c.fillStyle="#181425";c.fillRect(x-1,y,w+2,h);c.fillRect(x,y-1,w,h+2);c.fillStyle=t.bg||"#fff4dc";c.fillRect(x,y,w,h);
     if(t.pie){const [n,d]=t.pie,px=x+8,py=y+h/2,a=i=>-Math.PI/2+i*2*Math.PI/d;

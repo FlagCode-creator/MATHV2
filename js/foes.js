@@ -12,6 +12,7 @@ const FOE={
   mbH:{name:"จิ้งจอกเก้าหาง",acts:["shots","blink"],r:2,wind:750,cool:1500,near:8,fan:[-36,-12,12,36],shot:"flame"},
   mbI:{name:"นกฮูกจันทรา",acts:["blink","shots","burst"],r:2.4,wind:850,cool:1500,near:8,ring:12,shot:"moon"}
 };
+const FOE_COL={F:["#8a5ab8","#b8f08a"],G:["#c47b22","#fee761"],H:["#c8481e","#ffb35a"],I:["#5a5fc8","#fee9a0"]};
 const MINI_HP=30,MINI_SPEED=2.7,REST_MS=420,SHOT_SPEED=5.4,EL_Y=0.72;   // EL_Y = วงบนพื้นแบนลงเท่านี้ (วาดและคิดระยะเท่ากัน)
 const foeName_=m=>(FOE[m.tiny]||{}).name||(m.night?NIGHT_MON[m.night].name:zoneMonName_(m.stage));
 const monBox_=m=>m.mini?[24,12]:[MON_W,MON_H];
@@ -70,7 +71,7 @@ function updateFoe_(m,now,sec,ppx,ppy,blk){
 function foeFire_(m,K,A,now,ppx,ppy){
   let [mx,my]=footPx_(m.fx,m.fy);const mul=m.mini?1.3:1;
   if(A.id==="blink"){dust_(mx,my,5);m.fx=A.tx;m.fy=A.ty;[m.x,m.y]=footTile_(m.fx,m.fy);[mx,my]=footPx_(m.fx,m.fy)}
-  if(A.id==="burst"||A.id==="blink"){canvasFx_(m.stage==="F"?"smoke":"magic",mx,my-8,K.r*0.42);if(inEllipse_(ppx,ppy,mx,my,K.r*TS))foeHit_(m,mul,mx,my,now)}
+  if(A.id==="burst"||A.id==="blink"){canvasFx_(m.stage==="F"?"smoke":"magic",mx,my-8,K.r*0.42);const q=FOE_COL[m.stage];(X.rings=X.rings||[]).push({kind:"light",x:mx,y:my-2,r:K.r*TS,t0:now,ms:420,col:q});puffs_(mx,my-6,{n:m.mini?26:14,speed:K.r*TS*3,flat:EL_Y,cols:["#ffffff",q[1],q[0]],life:460,r:2.6});shake_(m.mini?4:1.6,260);if(inEllipse_(ppx,ppy,mx,my,K.r*TS))foeHit_(m,mul,mx,my,now)}
   if(A.id==="dash")A.left=K.len;
   if(A.id==="shots"){const base=Math.atan2(A.dy,A.dx),as=K.ring?Array.from({length:K.ring},(_,i)=>i*2*Math.PI/K.ring):K.fan.map(d=>base+d*Math.PI/180);
     as.forEach(a=>(X.foeShots=X.foeShots||[]).push({m,mul,kind:K.shot,x:mx+Math.cos(a)*8,y:my-2+Math.sin(a)*6,dx:Math.cos(a),dy:Math.sin(a),left:(K.near+2)*TS}))}
@@ -92,18 +93,18 @@ function miniKilled_(m,now){
 
 /* ---------------- วาด: สัญญาณเตือนบนพื้น · กระสุนศัตรู · ชื่อมินิบอส ---------------- */
 function drawFoes_(ents,c,camX,camY,now){
-  const warn=(x,y,r,k)=>{c.save();c.translate(Math.round(x-camX),Math.round(y-camY));c.scale(1,EL_Y);
-    c.fillStyle="rgba(228,59,68,.2)";c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill();c.fillStyle="rgba(228,59,68,.38)";c.beginPath();c.arc(0,0,r*k,0,Math.PI*2);c.fill();
+  const warn=(x,y,r,k)=>{c.save();c.translate(snap_(x-camX),snap_(y-camY));c.scale(1,EL_Y);
+    c.fillStyle="rgba(228,59,68,.2)";c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill();c.fillStyle="rgba(228,59,68,.38)";c.beginPath();c.arc(0,0,r*ease_.io(k),0,Math.PI*2);c.fill();if(k>0.75){c.fillStyle=`rgba(255,255,255,${(k-0.75)*1.6})`;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill()}
     c.strokeStyle="#e43b44";c.lineWidth=1.5;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();c.restore()};
   X.mons.forEach(m=>{const A=m.act,K=FOE[m.tiny];if(!A||m.dead||A.fired||m.frozenUntil>now)return;
     const [mx,my]=footPx_(m.fx,m.fy),k=Math.min(1,A.ms/K.wind);
     ents.push({y:-1,draw:()=>{
       if(A.id==="burst")warn(mx,my,K.r*TS,k);
       if(A.id==="blink"){const [bx,by]=footPx_(A.tx,A.ty);warn(bx,by,K.r*TS,k)}
-      if(A.id==="dash"||A.id==="shots"&&!K.ring){const as=A.id==="dash"?[0]:K.fan,L=(A.id==="dash"?K.len:3)*TS;as.forEach(d=>{c.save();c.translate(Math.round(mx-camX),Math.round(my-4-camY));c.rotate(Math.atan2(A.dy,A.dx)+d*Math.PI/180);
-        const h=A.id==="dash"?m.mini?20:12:4;c.fillStyle="rgba(228,59,68,.22)";c.fillRect(0,-h/2,L,h);c.fillStyle="rgba(228,59,68,.45)";c.fillRect(0,-h/2,L*k,h);c.restore()})}
+      if(A.id==="dash"||A.id==="shots"&&!K.ring){const as=A.id==="dash"?[0]:K.fan,L=(A.id==="dash"?K.len:3)*TS;as.forEach(d=>{c.save();c.translate(snap_(mx-camX),snap_(my-4-camY));c.rotate(Math.atan2(A.dy,A.dx)+d*Math.PI/180);
+        const h=A.id==="dash"?m.mini?20:12:4;c.fillStyle="rgba(228,59,68,.22)";c.fillRect(0,-h/2,L,h);c.fillStyle="rgba(228,59,68,.45)";c.fillRect(0,-h/2,L*ease_.io(k),h);c.restore()})}
       if(A.id==="shots"&&K.ring)warn(mx,my,20,k)}})});
-  (X.foeShots||[]).forEach(s=>ents.push({y:s.y/TS,draw:()=>{const x=Math.round(s.x-camX),y=Math.round(s.y-7-camY),R=px_(c,x,y),t=Math.floor(now/90)%2;
+  (X.foeShots||[]).forEach(s=>ents.push({y:s.y/TS,draw:()=>{const x=snap_(s.x-camX),y=snap_(s.y-7-camY),R=px_(c,x,y),t=Math.floor(now/90)%2,q=FOE_COL[s.m.stage];glow_(c,x,y,11,q[1],0.4);if(Math.random()<0.45)part_({x:s.x-s.dx*4,y:s.y-7,vx:-s.dx*14,vy:-s.dy*14-6,life:300,r:1.9,cols:[q[1],q[0]],glow:true});
     c.fillStyle="rgba(0,0,0,.25)";c.fillRect(x-3,y+6,6,2);
     if(s.kind==="tag"){R(-5,-4,10,8,"#181425");R(-4,-3,8,6,"#fee761");R(-2,-1,4,1,"#9e2835");R(-2,1,3,1,"#9e2835")}
     else if(s.kind==="spore"){R(-4,-3,8,6,"#3f2a75");R(-3,-4,6,8,"#3f2a75");R(-3,-3,6,6,"#b08ae0");R(-2,-2,2,2,"#b8f08a");if(t)R(4,-5,1,1,"#b8f08a")}

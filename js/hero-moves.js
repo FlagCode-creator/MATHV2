@@ -15,6 +15,7 @@ function addShot_(kind,ox,oy,[dx,dy],o){
 function shootAttack_(a,ox,oy,face,dmg){
   const dir=aimDir_(ox,oy-CHEST_DY,face,a.range*TS,shotTargets_().map(monMid_));
   addShot_(a.shot,ox,oy,dir,{speed:a.speed,range:a.range,dmg});
+  puffs_(ox+dir[0]*11,oy-CHEST_DY+dir[1]*11,{n:5,speed:55,ang:Math.atan2(dir[1],dir[0]),spread:1.4,cols:SHOT_COL[a.shot]?SHOT_COL[a.shot].slice().reverse():["#ffffff","#e8dcc0"],life:220,r:1.7});
 }
 function updateShots_(now,sec){
   if(!X.shots||!X.shots.length)return;
@@ -22,7 +23,7 @@ function updateShots_(now,sec){
   X.shots=X.shots.filter(s=>{
     const d=s.speed*sec;s.x+=s.dx*d;s.y+=s.dy*d;s.left-=d;
     if(shotObjs_(s,SHOT_R[s.kind]||4,now))return false;
-    if(s.left<=0||shotStops_(tileAt_(Math.floor(s.x/TS),Math.floor((s.y+CHEST_DY-1)/TS)))){if(s.left>0)dust_(s.x,s.y+4,2);return false}
+    if(s.left<=0||shotStops_(tileAt_(Math.floor(s.x/TS),Math.floor((s.y+CHEST_DY-1)/TS)))){if(s.left>0){dust_(s.x,s.y+4,2);puffs_(s.x,s.y,{n:5,speed:60,cols:(SHOT_COL[s.kind]||["#fff","#fee08b"]).slice().reverse(),life:260,r:1.6})}return false}
     const r=SHOT_R[s.kind]||4;
     for(const m of targets){
       if(m.dead||s.hit.has(m))continue;
@@ -31,7 +32,7 @@ function updateShots_(now,sec){
       s.hit.add(m);
       // ธนูหลายดอกในท่าเดียว: เกราะของตัวเดียวกันแตกตามระดับครั้งเดียว (broken ใช้ร่วมกันทุกดอก)
       const layers=s.layers&&s.broken.has(m)?(m.armor?0:s.layers):s.layers;if(s.layers)s.broken.add(m);
-      if(s.fx)canvasFx_(s.fx,s.x,s.y,0.5);
+      if(s.fx)canvasFx_(s.fx,s.x,s.y,0.5);if(SHOT_COL[s.kind])puffs_(s.x,s.y,{n:9,speed:85,cols:SHOT_COL[s.kind].slice().reverse(),life:340,r:2.2,glow:true});
       hitMon_(m,s.dmg,(s.x-s.dx*20-8)/TS,m.fy-s.dy,now,layers);
       if(!s.pierce)return false;
     }
@@ -103,7 +104,7 @@ function castSkill_(kit,level,target,now){
   if(target.dead||!X.mons.includes(target))target=nearestMon_(S.range)||target;
   const [px,py]=footPx_(p.fx,p.fy),[tx,ty]=footPx_(target.fx,target.fy),layers=L.armor+(S.extraArmor||0);
   const dx=tx-px,dy=ty-py,len=Math.hypot(dx,dy)||1,dir=[dx/len,dy/len];
-  p._face=dx<0?"left":"right";p.swingAt=now;p.swingUntil=now+420;p.pendingHit=null;
+  p._face=dx<0?"left":"right";p.swingAt=now;p.swingUntil=now+440;p.swingHit=0;p.pendingHit=null;kick_(p,5);shake_(2.4,240);
   (SFX.crit||SFX.hit)();
   floatText2_(`${S.icon} ${S.name}!`+(X.skillStreak>1?` ×${X.skillStreak}`:""),px,py-40,"#c4b5fd",now);
   // โดนทุกตัวในวงรอบจุด (x,y)
@@ -113,12 +114,12 @@ function castSkill_(kit,level,target,now){
   const MOVES={
     circle(){ring_("compass",px,py-6,S.radius,now);blast(px,py,S.radius,now)},
     wave(){shot("wave",dir,{speed:11,pierce:true})},
-    inferno(){canvasFx_("fire",tx,ty-10,1);canvasFx_("crit",tx,ty-10,0.45);
+    inferno(){canvasFx_("fire",tx,ty-10,1);canvasFx_("crit",tx,ty-10,0.45);ring_("gold",tx,ty-4,S.radius,now,420);puffs_(tx,ty-8,{n:26,speed:120,cols:FIRE_COL,life:560,r:3.4,g:-50,glow:true});shake_(4,320);
       const each=Math.max(1,Math.round(dmg*S.burn/4));
       blast(tx,ty,S.radius,now,m=>{m.statusAt=now;m.burnUntil=now+2100;for(let i=1;i<=4;i++)later_(now,i*500,t=>burnTick_(m,each,t))})},
     meteor(){ring_("mark",tx,ty-2,S.radius*0.6,now,480);
       (X.meteors=X.meteors||[]).push({x:tx,y:ty,t0:now,ms:450});
-      later_(now,450,t=>{canvasFx_("fire",tx,ty-12,1.1);canvasFx_("magic",tx,ty-10,0.9);blast(tx,ty,S.radius,t)})},
+      later_(now,450,t=>{ring_("gold",tx,ty-3,S.radius,t,460);puffs_(tx,ty-6,{n:30,speed:150,cols:FIRE_COL,life:620,r:3.8,g:-30,glow:true});dust_(tx,ty,8);shake_(6,420);canvasFx_("fire",tx,ty-12,1.1);canvasFx_("magic",tx,ty-10,0.9);blast(tx,ty,S.radius,t)})},
     freeze(){canvasFx_("water",tx,ty-8,0.9);ring_("ice",tx,ty-4,S.radius,now);
       blast(tx,ty,S.radius,now,m=>{m.statusAt=now;m.frozenUntil=now+S.freezeMs})},
     dash(){dashThrough_(dir,len+26,dmg,layers,now)},
@@ -139,40 +140,12 @@ function dashThrough_([dx,dy],distPx,dmg,layers,now){
     if(d%12===0)X.ghosts.push({fx,fy,t0:now+d*2});
   }
   [p.x,p.y]=footTile_(p.fx,p.fy);X.invulnUntil=Math.max(X.invulnUntil||0,now+800);
-  const [bx,by]=footPx_(p.fx,p.fy);canvasFx_("slash",(ax+bx)/2,(ay+by)/2-8,0.8);
+  const [bx,by]=footPx_(p.fx,p.fy);slide_(p,ax-bx,ay-by,150);shake_(3,220);for(let i=0;i<=8;i++)puffs_(ax+(bx-ax)*i/8,ay+(by-ay)*i/8-9,{n:2,speed:60,ang:Math.atan2(-dy,-dx),spread:0.8,cols:["#ffffff","#a9d4ff"],life:300,r:1.8,shape:"streak"});canvasFx_("slash",(ax+bx)/2,(ay+by)/2-8,0.8);
   X.mons.slice().forEach(m=>{if(m.dead)return;const [mx,my]=footPx_(m.fx,m.fy);if(segDist_(mx,my,ax,ay,bx,by)<=monBody_(m)[0]+8)hitMon_(m,dmg,m.fx-dx,m.fy-dy,now,layers)});
   if(p.x!==ox||p.y!==oy)playerTileChanged_();
 }
 
 /* ---------------- วาดกระสุน วงเวท ดาวตก เงาพุ่ง ---------------- */
-function ring_(kind,x,y,tiles,now,ms){(X.rings=X.rings||[]).push({kind,x,y,r:tiles*TS,t0:now,ms:ms||520})}
-const RING_COL={compass:["#fee761","#feae34"],mark:["#e43b44","#feae34"],ice:["#e0f7ff","#38bdf8"],light:["#ffd1e8","#ff77a8"],gold:["#fee761","#ffffff"]};
-function drawMoves_(c,camX,camY,now){
-  const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h)};
-  if(X.ghosts&&X.ghosts.length){const row=heroRow_(save.avatar,save.outfit),A=HERO_ATLAS;
-    X.ghosts=X.ghosts.filter(g=>{const k=(now-g.t0)/320;if(k>=1)return false;if(k<0||!row)return true;
-      c.save();c.globalAlpha=0.5*(1-k);c.translate(Math.round(g.fx*TS+8-camX),Math.round(g.fy*TS+TS-camY));if(X.p._face==="left")c.scale(-1,1);
-      c.drawImage(row,(A.anims.attack[0]+3)*A.w,0,A.w,A.h,-A.cx,-A.foot-1,A.w,A.h);c.restore();return true})}
-  (X.rings||[]).length&&(X.rings=X.rings.filter(q=>{const k=(now-q.t0)/q.ms;if(k>=1)return false;
-    const [a,b]=RING_COL[q.kind],x=q.x-camX,y=q.y-camY,spin=k*4,r=q.kind==="mark"?q.r:q.r*Math.min(1,0.35+k*1.3),n=Math.max(16,Math.round(r*1.1));
-    c.globalAlpha=k<0.6?1:1-(k-0.6)/0.4;
-    for(let i=0;i<n;i++){const an=i/n*Math.PI*2+spin;R(x+Math.cos(an)*r-1,y+Math.sin(an)*r*0.72-1,2,2,i%4?a:b)}
-    if(q.kind==="compass"){for(const s of[0,Math.PI*0.17])for(let d=0;d<r;d+=2)R(x+Math.cos(spin*2+s)*d-1,y+Math.sin(spin*2+s)*d*0.72-1,2,2,s?"#8b9bb4":"#ffffff");   // ขาวงเวียน
-      for(let i=0;i<8;i++){const an=i/8*Math.PI*2;R(x+Math.cos(an)*r*0.86,y+Math.sin(an)*r*0.62,1,3,"#ffffff")}}
-    if(q.kind==="ice"||q.kind==="light")for(let i=0;i<10;i++){const an=i*2.4,d=r*((i*0.37)%1);R(x+Math.cos(an)*d,y+Math.sin(an)*d*0.72-k*10,1,3,a);R(x+Math.cos(an)*d-1,y+Math.sin(an)*d*0.72-k*10+1,3,1,a)}
-    c.globalAlpha=1;return true}));
-  (X.meteors||[]).length&&(X.meteors=X.meteors.filter(q=>{const k=(now-q.t0)/q.ms;if(k>=1)return false;
-    const x=q.x-camX+(1-k)*70,y=q.y-camY-8-(1-k)*130;
-    for(let i=7;i>=0;i--){const z=Math.max(2,9-i);R(x+i*4-z/2,y-i*7.5-z/2,z,z,i>4?"#9e2835":i>2?"#e43b44":i>0?"#feae34":"#fff3b0")}return true}));
-  (X.shots||[]).forEach(s=>{
-    const x=s.x-camX,y=s.y-camY;
-    if(s.kind==="orb"||s.kind==="water"||s.kind==="star"){const [a,b,l]={orb:["#68429e","#c86be8","#f3c4ff"],water:["#124e89","#2ce8f5","#d8ffff"],star:["#b55088","#ff77a8","#fff3b0"]}[s.kind];
-      for(let i=1;i<4;i++)R(x-s.dx*i*4-1,y-s.dy*i*4-1,i>2?1:2,i>2?1:2,b);
-      if(s.kind==="star"){R(x-1,y-4,2,8,b);R(x-4,y-1,8,2,b);R(x-2,y-2,4,4,l)}
-      else{R(x-3,y-2,6,4,b);R(x-2,y-3,4,6,b);R(x-2,y+2,4,1,a);R(x+2,y-1,1,3,a);R(x-2,y-2,2,2,l)}
-    }else{c.save();c.translate(Math.round(x),Math.round(y));c.rotate(Math.atan2(s.dy,s.dx));
-      if(s.kind==="wave"){for(let i=-13;i<=13;i++){const w=Math.round(7*(1-(i/13)**2))+1,o=-Math.abs(i)*0.45;R(o-w,i,w,1,"#4fb7f0");R(o-Math.ceil(w/2),i,Math.ceil(w/2),1,"#ffffff")}}
-      else{const big=s.kind==="bolt";R(-9,-1,12,big?2:1,big?"#8b9bb4":"#b86f50");R(3,-1,big?4:2,big?2:1,"#ffffff");R(-10,-2,3,1,"#ffffff");R(-10,big?1:0,3,1,"#ffffff");if(s.pierce)R(-18,-1,8,1,"#fee761")}
-      c.restore()}
-  });
-}
+function ring_(kind,x,y,tiles,now,ms){(X.rings=X.rings||[]).push({kind,x,y,r:tiles*TS,t0:now,ms:ms||620});ringBurst_(kind,x,y,tiles*TS)}
+const RING_COL={compass:["#feae34","#fff3b0"],mark:["#e43b44","#feae34"],ice:["#e0f7ff","#38bdf8"],light:["#ffd1e8","#ff77a8"],gold:["#fee761","#ffffff"]};
+// การวาดอยู่ใน js/motion.js (drawMoves_)

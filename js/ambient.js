@@ -120,7 +120,7 @@ function drawEmotes_(c,camX,camY,now){
   X.emotes=X.emotes.filter(e=>now-e.t0<1700);
   X.emotes.forEach(e=>{
     const k=(now-e.t0)/1700,pop=k<0.12?k/0.12:1,alpha=k>0.85?(1-k)/0.15:1;
-    const x=Math.round(e.ent.fx*TS+8-camX),y=Math.round(e.ent.fy*TS+TS-e.h-camY-6-Math.sin(Math.min(1,k*3)*Math.PI)*2);
+    const x=snap_(e.ent.fx*TS+8-camX),y=snap_(e.ent.fy*TS+TS-e.h-camY-6-Math.sin(Math.min(1,k*3)*Math.PI)*2);
     c.save();c.globalAlpha=alpha;c.translate(x,y);c.scale(pop,pop);
     const red=e.icon==="!";
     c.fillStyle="#181425";c.fillRect(-7,-9,14,12);c.fillRect(-2,3,3,2);

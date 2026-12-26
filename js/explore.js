@@ -276,6 +276,7 @@ function exLoop_(now){
   X.frame=Math.floor(now/600)%2;
   try{
     if(!X.base||!X.base[X.frame])buildBase_();          // พื้นแผนที่ยังไม่ได้วาด (โหลดพลาดก่อนหน้า) → วาดใหม่
+    if(stopped_(now)){drawExplore_(X.stopAt);X.loopErrors=0;return}   // หยุดภาพเสี้ยววินาทีตอนตีโดน
     updatePlayer_(now,dt);
     updateCombat_(now,dt);
     updateNpcs_(now);
@@ -305,10 +306,15 @@ function boxesOverlap_(ax,ay,aw,ah,bx,by,bw,bh){return Math.abs(ax-bx)*2<aw+bw&&
 function updatePlayer_(now,dt){
   const p=X.p,mv=exInput_();
   p.moving=false;
-  if(X.busy){X.doorPush=0;return}
-  if(mv.x||mv.y){
-    const d=Math.min(dt||16,50)/1000*PLAYER_SPEED,ox=p.fx,oy=p.fy;
-    [p.fx,p.fy]=moveBox_(p.fx,p.fy,mv.x*d,mv.y*d,FOOT_W,FOOT_H,playerBlocked_);
+  if(X.busy){X.doorPush=0;p.vx=p.vy=0;return}
+  // เร่งและผ่อนความเร็วสั้น ๆ (ราว 1/10 วินาที) → ออกตัว หยุด และเลี้ยวไม่กระชาก
+  const sec=Math.min(dt||16,50)/1000,on=!!(mv.x||mv.y),k=toward_(sec,on?22:26);
+  p.vx=(p.vx||0)+(mv.x*PLAYER_SPEED-(p.vx||0))*k;p.vy=(p.vy||0)+(mv.y*PLAYER_SPEED-(p.vy||0))*k;
+  if(!on&&Math.hypot(p.vx,p.vy)<0.35)p.vx=p.vy=0;
+  if(!on&&(p.vx||p.vy))[p.fx,p.fy]=moveBox_(p.fx,p.fy,p.vx*sec,p.vy*sec,FOOT_W,FOOT_H,playerBlocked_);
+  if(on){
+    const ox=p.fx,oy=p.fy;
+    [p.fx,p.fy]=moveBox_(p.fx,p.fy,p.vx*sec,p.vy*sec,FOOT_W,FOOT_H,playerBlocked_);
     p.dir=Math.abs(mv.x)>Math.abs(mv.y)?(mv.x>0?"right":"left"):(mv.y>0?"down":"up");save.explore.dir=p.dir;
     p.moving=Math.abs(p.fx-ox)+Math.abs(p.fy-oy)>1e-4;
     if(p.moving&&now-(p.lastDust||0)>300){p.lastDust=now;const [fx,fy]=footPx_(p.fx,p.fy);dust_(fx,fy+2,1)}
@@ -370,10 +376,10 @@ function drawExplore_(now){
   c.setTransform(P,0,0,P,0,0);c.imageSmoothingEnabled=false;
   const vw=cv.width/P,vh=cv.height/P,mw=X.W*TS,mh=X.H*TS;
   const topPad=Math.round((X.hudPad||64)/(X.cssScale||2));
-  const eye=X.look||p;   // X.look = กล้องพาไปดูที่อื่นชั่วคราว (ผนึกสว่าง ประตูเปิด)
-  let camX=Math.round(eye.fx*TS+TS/2-vw/2),camY=Math.round(eye.fy*TS+TS/2-vh/2);
-  camX=mw<=vw?Math.round((mw-vw)/2):clamp(camX,0,mw-vw);
-  camY=mh+topPad<=vh?Math.round((mh-vh)/2)-topPad:clamp(camY,-topPad,mh-vh);
+  const eye=camFollow_(X.look||p,now),[qx,qy]=shakeOff_(now);   // X.look = กล้องพาไปดูที่อื่นชั่วคราว (ผนึกสว่าง ประตูเปิด)
+  let camX=eye.fx*TS+TS/2-vw/2,camY=eye.fy*TS+TS/2-vh/2;
+  camX=snap_((mw<=vw?(mw-vw)/2:clamp(camX+qx,0,mw-vw)));
+  camY=snap_((mh+topPad<=vh?(mh-vh)/2-topPad:clamp(camY+qy,-topPad,mh-vh)));
   if(bigMap_())drawChunks_(c,camX,camY,vw,vh);else c.drawImage(X.base[X.frame],-camX,-camY);
   const ents=[];
   // ต้นไม้ / เสาไฟ (วัตถุสูง) เฉพาะที่อยู่ในจอ
@@ -432,20 +438,22 @@ function drawExplore_(now){
   const b=X.m.boss;
   if(typeof objsDraw_==="function")objsDraw_(ents,c,camX,camY,now,vw,vh);
   if(typeof drawFoes_==="function")drawFoes_(ents,c,camX,camY,now);
+  if(X.rings&&X.rings.length){X.rings=X.rings.filter(q=>now-q.t0<q.ms);X.rings.forEach(q=>ents.push({y:-0.5,draw:()=>drawRing_(c,q,camX,camY,now)}))}   // วงเวทอยู่บนพื้น ไม่บังตัวละคร
   if(typeof drawActs_==="function")drawActs_(ents,c,camX,camY,now);
   if(b&&!bossDone_())ents.push({y:b.y,draw:()=>{
     const art=customSpriteInfo(b.sprite);
     if(art){drawArt_(c,art,Math.min(BOSS_ART_H,BOSS_ART_W*art.h/art.w),b.x*TS+8-camX,b.y*TS+TS-camY,X.bossEnt||(X.bossEnt={x:b.x,y:b.y,t:1}),false,now,monStyle_(b.sprite));return}
-    const cv2=spriteCanvas(b.sprite);c.drawImage(cv2,Math.round(b.x*TS+8-cv2.width/2-camX),Math.round(b.y*TS+TS-cv2.height-camY+(Math.floor(now/400)%2)))}});
+    const cv2=spriteCanvas(b.sprite);c.drawImage(cv2,snap_(b.x*TS+8-cv2.width/2-camX),snap_(b.y*TS+TS-cv2.height-camY+(Math.floor(now/400)%2)))}});
   const moving=p.moving;
-  const blink=now<X.invulnUntil&&X.hurtAt&&now-X.hurtAt<1000&&Math.floor(now/80)%2;   // เพิ่งโดนตี → กะพริบ
-  ents.push({y:p.fy,draw:()=>{if(blink)c.globalAlpha=0.35;if(!drawHeroSprite_(c,p.dir,p.fx,p.fy,camX,camY,p,now))drawChar_(c,"hero:"+heroKey(save.avatar),p.dir,moving?(p.step%2?1:2):0,p.fx,p.fy,camX,camY,p,now);c.globalAlpha=1;grassOver_(c,p.fx,p.fy,camX,camY,now)}});
+  const blink=now<X.invulnUntil&&X.hurtAt&&now-X.hurtAt<1000;   // เพิ่งโดนตี → กะพริบ
+  ents.push({y:p.fy,draw:()=>{if(blink)c.globalAlpha=0.66+0.34*Math.cos((now-X.hurtAt)/48);if(!drawHeroSprite_(c,p.dir,p.fx,p.fy,camX,camY,p,now))drawChar_(c,"hero:"+heroKey(save.avatar),p.dir,moving?(p.step%2?1:2):0,p.fx,p.fy,camX,camY,p,now);c.globalAlpha=1;grassOver_(c,p.fx,p.fy,camX,camY,now)}});
   ambientUnder_(c,camX,camY,vw,vh,now);
   if(typeof critterEnts_==="function")critterEnts_(ents,c,camX,camY,now,now-(X.lastDraw||now));
   drawDust_(c,camX,camY,now);
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
   ambientOver_(c,camX,camY,vw,vh,now,Math.min(60,now-(X.lastDraw||now)));X.lastDraw=now;
   if(typeof drawCombatOverlay_==="function")drawCombatOverlay_(c,camX,camY,now);
+  hurtVignette_(c,vw,vh,now);
   if(typeof objsTags_==="function")objsTags_(c);
   if(typeof miniMapDraw_==="function")miniMapDraw_(now);
   // ป้าย "!" เหนือครูแฟล็กเมื่อมีเรื่องสำคัญ
@@ -471,8 +479,8 @@ function drawChar_(c,spriteKey,dir,frame,fx,fy,camX,camY,ent,now){
   if(!key){drawSprite_(c,spriteKey,fx,fy,camX,camY,0,false);return}
   const cv=charFrame(key,dir,frame);
   const w=TS+2,h=Math.round(w*cv.height/cv.width);
-  const dx=Math.round(fx*TS-1-camX),dy=Math.round(fy*TS+TS+1-h-camY);
-  c.fillStyle="rgba(0,0,0,.28)";c.fillRect(dx+4,Math.round(fy*TS-camY)+14,10,3);c.fillRect(dx+3,Math.round(fy*TS-camY)+15,12,1);
+  const dx=snap_(fx*TS-1-camX),dy=snap_(fy*TS+TS+1-h-camY);
+  c.fillStyle="rgba(0,0,0,.28)";c.fillRect(dx+4,snap_(fy*TS-camY)+14,10,3);c.fillRect(dx+3,snap_(fy*TS-camY)+15,12,1);
   c.drawImage(cv,dx,dy,w,h);
 }
 // ย่อภาพใหญ่ให้พอดีความละเอียดจอจริง (ย่อทีละครึ่งเพื่อให้คม) — เก็บแคชไว้ตามขนาด
@@ -495,8 +503,8 @@ function dust_(x,y,n){if(!X)return;X.dust=X.dust||[];const now=performance.now()
 function drawDust_(c,camX,camY,now){
   if(!X.dust||!X.dust.length)return;
   X.dust=X.dust.filter(d=>now-d.t0<d.life);
-  X.dust.forEach(d=>{const k=(now-d.t0)/d.life;c.fillStyle=`rgba(236,222,190,${0.55*(1-k)})`;const r=1+k*2.4;
-    c.beginPath();c.arc(d.x+d.vx*k-camX,d.y-k*3-camY,r,0,Math.PI*2);c.fill()});
+  X.dust.forEach(d=>{const k=(now-d.t0)/d.life;c.fillStyle=`rgba(236,222,190,${0.6*(1-k)**1.5})`;const e=ease_.out(k),r=1+e*2.8;
+    c.beginPath();c.arc(d.x+d.vx*1.5*e-camX,d.y-e*4-camY,r,0,Math.PI*2);c.fill()});
 }
 // วาดภาพย่อ: เท้าอยู่ที่ (cx, footY) · มีท่าหันตัว (พลิกภาพแบบการ์ด) · เดินเด้ง ยืด-ยุบ เอนตัวตามทิศ · ยืนหายใจ
 function drawArt_(c,info,h,cx,footY,ent,flip,now,style,dir){
@@ -546,8 +554,8 @@ function drawArt_(c,info,h,cx,footY,ent,flip,now,style,dir){
 function drawSprite_(c,key,fx,fy,camX,camY,bob,flip){
   const cv=spriteCanvas(key);if(!cv)return;
   const w=TS+2,h=Math.round(w*cv.height/cv.width);
-  const dx=Math.round(fx*TS-1-camX),dy=Math.round(fy*TS+TS+1-h-camY-bob);
-  c.fillStyle="rgba(0,0,0,.25)";c.fillRect(dx+4,Math.round(fy*TS-camY)+13,10,3);
+  const dx=snap_(fx*TS-1-camX),dy=snap_(fy*TS+TS+1-h-camY-bob);
+  c.fillStyle="rgba(0,0,0,.25)";c.fillRect(dx+4,snap_(fy*TS-camY)+13,10,3);
   if(flip){c.save();c.translate(dx+w,dy);c.scale(-1,1);c.drawImage(cv,0,0,w,h);c.restore()}
   else c.drawImage(cv,dx,dy,w,h);
 }

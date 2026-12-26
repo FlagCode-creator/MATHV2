@@ -194,9 +194,9 @@ function secretsFrame_(ents,c,camX,camY,now){
   const p=X.p,[px,py]=footPx_(p.fx,p.fy),id=save.outfit;
   if(id==="leaf"&&p.moving&&now>(X.nextLeaf||0)){X.nextLeaf=now+110;leaf_(px+(Math.random()-0.5)*10,py-4-Math.random()*14,pickOne(["#d9702a","#f5b041","#c0392b"]))}
   if(id==="galaxy"&&p.moving&&now>(X.nextStar||0)){X.nextStar=now+70;(X.trail=X.trail||[]).push({x:px+(Math.random()-0.5)*9,y:py-2-Math.random()*16,t0:now,q:pickOne(["#fff","#9ad8ff","#c7a0ff","#fee761"])})}
-  if(X.trail){X.trail=X.trail.filter(s=>now-s.t0<900);if(X.trail.length)ents.push({y:p.fy-0.02,draw:()=>X.trail.forEach(s=>{const k=1-(now-s.t0)/900;c.globalAlpha=k;star_(c,Math.round(s.x-camX),Math.round(s.y-camY),k>0.6?2:1,s.q);c.globalAlpha=1})})}
-  if(id==="firefly")ents.push({y:p.fy+0.02,draw:()=>{c.globalCompositeOperation="lighter";for(let i=0;i<4;i++){const a=now/900+i*1.57,x=Math.round(px+Math.cos(a)*13-camX),y=Math.round(py-14+Math.sin(a*1.7+i)*9-camY),b=0.55+0.45*Math.sin(now/260+i*2);
+  if(X.trail){X.trail=X.trail.filter(s=>now-s.t0<900);if(X.trail.length)ents.push({y:p.fy-0.02,draw:()=>X.trail.forEach(s=>{const k=1-(now-s.t0)/900;c.globalAlpha=k;star_(c,snap_(s.x-camX),snap_(s.y-camY),k>0.6?2:1,s.q);c.globalAlpha=1})})}
+  if(id==="firefly")ents.push({y:p.fy+0.02,draw:()=>{c.globalCompositeOperation="lighter";for(let i=0;i<4;i++){const a=now/900+i*1.57,x=snap_(px+Math.cos(a)*13-camX),y=snap_(py-14+Math.sin(a*1.7+i)*9-camY),b=0.55+0.45*Math.sin(now/260+i*2);
     const g=c.createRadialGradient(x,y,0,x,y,6);g.addColorStop(0,`rgba(210,240,90,${0.7*b})`);g.addColorStop(1,"rgba(120,180,30,0)");c.fillStyle=g;c.fillRect(x-6,y-6,12,12);c.fillStyle="#f8ffb0";c.fillRect(x,y,1,1)}c.globalCompositeOperation="source-over"}});
-  if(X.leafs){X.leafs=X.leafs.filter(l=>now-l.t0<900);if(X.leafs.length)ents.push({y:p.fy+0.03,draw:()=>X.leafs.forEach(l=>{const s=(now-l.t0)/1000;c.globalAlpha=1-s/0.9;c.fillStyle=l.col;c.fillRect(Math.round(l.wx+l.vx*s+Math.sin(s*9)*2-camX),Math.round(l.wy+l.vy*s+42*s*s-camY),2,2);c.globalAlpha=1})})}
+  if(X.leafs){X.leafs=X.leafs.filter(l=>now-l.t0<900);if(X.leafs.length)ents.push({y:p.fy+0.03,draw:()=>X.leafs.forEach(l=>{const s=(now-l.t0)/1000;c.globalAlpha=1-s/0.9;c.fillStyle=l.col;c.fillRect(snap_(l.wx+l.vx*s+Math.sin(s*9)*2-camX),snap_(l.wy+l.vy*s+42*s*s-camY),2,2);c.globalAlpha=1})})}
 }
 const pick2_=(a,i)=>a[i%a.length];

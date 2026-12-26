@@ -14,7 +14,7 @@ function initMon_(m,index){
   m.armor=m.armorMax=armorFor_(m.tier,index);
   m.hp=m.maxHp=monHp_(m.tier,effAtk());
   if(m.mini)miniInit_(m);
-  m.state="wander";m.tx=null;m.ty=null;m.pauseUntil=0;m.flashUntil=0;m.anim="idle";m.animAt=0;m.dead=false;m.kx=0;m.ky=0;
+  m.state="wander";m.tx=null;m.ty=null;m.pauseUntil=0;m.flashUntil=0;m.vx=m.vy=0;m.hop=0;m.anim="idle";m.animAt=0;m.dead=false;m.kx=0;m.ky=0;
   m.next=performance.now()+rng(300,1500);
   return m;
 }
@@ -65,12 +65,15 @@ function updateMon_(m,now,sec,ppx,ppy){
     if(m.tx==null||now>m.next){m.next=now+rng(1500,4000);pickWanderTarget_(m)}
     if(m.tx!=null){[gx,gy]=footPx_(m.tx,m.ty);if(Math.hypot(gx-mx,gy-my)<3){m.tx=null;gx=null}}
   }
-  let moving=false;
+  let moving=false;const hop=gait_(m)==="hop";
+  if(gx==null||now<m.pauseUntil)m.vx=m.vy=0;
   if(gx!=null&&now>=m.pauseUntil){
     const vx=gx-mx,vy=gy-my,len=Math.hypot(vx,vy);
     if(len>1){
-      const d=(m.mini&&m.state==="chase"?MINI_SPEED:MON_SPEED[m.state])*sec,ox=m.fx,oy=m.fy;
-      [m.fx,m.fy]=moveBox_(m.fx,m.fy,vx/len*d,vy/len*d,MON_W,MON_H,blk);
+      let v=m.mini&&m.state==="chase"?MINI_SPEED:MON_SPEED[m.state];const ox=m.fx,oy=m.fy,k=toward_(sec,hop?30:9);
+      if(hop){m.hop=((m.hop||0)+sec*1000/hopMs_(m))%1;v*=hopPace_(m.hop)}   // กระโดดเป็นจังหวะ · ตัวอื่นค่อย ๆ เร่งและเลี้ยวโค้ง
+      m.vx=(m.vx||0)+(vx/len*v-(m.vx||0))*k;m.vy=(m.vy||0)+(vy/len*v-(m.vy||0))*k;
+      [m.fx,m.fy]=moveBox_(m.fx,m.fy,m.vx*sec,m.vy*sec,MON_W,MON_H,blk);
       moving=Math.abs(m.fx-ox)+Math.abs(m.fy-oy)>1e-4;
       if(!moving&&m.state==="wander")m.tx=null;      // ติดขอบ → หาจุดใหม่
       if(Math.abs(vx)>2)m.flip=vx<0;
@@ -111,7 +114,8 @@ function hurtPlayer_(amount,fromFx,fromFy,now){
   const e=save.explore,p=X.p;
   e.hp=Math.max(0,e.hp-amount);X.invulnUntil=now+PLAYER_INVULN_MS;X.hurtAt=now;
   const dx=p.fx-fromFx,dy=p.fy-fromFy,len=Math.hypot(dx,dy)||1;
-  [p.fx,p.fy]=moveBox_(p.fx,p.fy,dx/len*0.6,dy/len*0.6,FOOT_W,FOOT_H,playerBlocked_);
+  const bx=p.fx,by=p.fy;[p.fx,p.fy]=moveBox_(p.fx,p.fy,dx/len*0.6,dy/len*0.6,FOOT_W,FOOT_H,playerBlocked_);
+  slide_(p,(bx-p.fx)*TS,(by-p.fy)*TS,170);p.vx=p.vy=0;kick_(p,-7);if(p._m)p._m.tilt=(dx<0?-1:1)*0.22*(p._face==="left"?-1:1);shake_(3.4,280);
   [p.x,p.y]=footTile_(p.fx,p.fy);
   SFX.hurt();
   const [fx,fy]=footPx_(p.fx,p.fy);if(amount)floatText2_("-"+amount,fx,fy-30,"#ff6b6b",now);
@@ -137,11 +141,11 @@ function floatText2_(text,wx,wy,color,now){(X.floats=X.floats||[]).push({text,wx
 function drawCombatOverlay_(c,camX,camY,now){
   drawCombatMarks_(c,camX,camY,now);drawMoves_(c,camX,camY,now);drawCanvasFx_(c,camX,camY,now);
   if(!X.floats||!X.floats.length)return;
-  c.save();c.font="bold 8px sans-serif";c.textAlign="center";c.textBaseline="middle";
+  const P=X.px||2;c.save();c.font="700 8px Kanit,sans-serif";c.textAlign="center";c.textBaseline="middle";
   X.floats=X.floats.filter(f=>{
-    const t=(now-f.t0)/800;if(t>=1)return false;
-    const x=Math.round(f.wx-camX),y=Math.round(f.wy-camY-t*12);
-    c.globalAlpha=1-t*t;c.fillStyle="#181425";c.fillText(f.text,x+1,y+1);c.fillStyle=f.color;c.fillText(f.text,x,y);
+    const t=Math.max(0,(now-f.t0)/850);if(t>=1)return false;
+    const x=f.wx-camX,y=f.wy-camY-ease_.out(t)*17,z=t<0.22?ease_.back(t/0.22):1;   // เด้งขึ้นแล้วลอยช้าลง
+    c.globalAlpha=t<0.6?1:1-(t-0.6)/0.4;c.setTransform(P*z,0,0,P*z,x*P,y*P);c.lineWidth=2;c.lineJoin="round";c.strokeStyle="#181425";c.strokeText(f.text,0,0.4);c.fillStyle=f.color;c.fillText(f.text,0,0);
     return true;
   });
   c.restore();
@@ -167,7 +171,7 @@ function swing_(now){
   if(!X||X.busy)return;
   const p=X.p;if(now<(p.nextSwing||0))return;
   const a=heroKit_(heroKey(save.avatar)).attack;
-  p.swingUntil=now+a.every;p.swingAt=now;p.nextSwing=now+a.every;
+  p.swingUntil=now+a.every;p.swingAt=now;p.swingHit=a.hitAt;p.nextSwing=now+a.every;
   // ท่าฟันในภาพเหวี่ยงไปทางที่หัน (ซ้าย/ขวา) เท่านั้น → ดาบโดนตามที่เห็น และโดนตอนดาบลงจริง ไม่ใช่ตอนกดปุ่ม
   p.pendingHit={at:now+a.hitAt,face:p._face||(p.dir==="left"?"left":"right")};
 }
@@ -184,25 +188,26 @@ function hitMon_(m,dmg,fromFx,fromFy,now,layers){
   if(m.dead)return false;
   const [mx,my]=footPx_(m.fx,m.fy),top=my-monBody_(m)[1]-10;
   if(m.armor>0&&!layers){
-    floatText2_("เกราะแข็ง! ใช้สกิล",mx,top,"#cbd5e1",now);canvasFx_("hurt",mx,my-10,0.5);SFX.block&&SFX.block();
+    floatText2_("เกราะแข็ง! ใช้สกิล",mx,top,"#cbd5e1",now);canvasFx_("hurt",mx,my-10,0.5,30);kick_(m,-3);impact_(mx,my-12,m.fx-fromFx,-0.4,false);SFX.block&&SFX.block();
     return false;
   }
-  if(m.armor>0){m.armor=Math.max(0,m.armor-layers);floatText2_(m.armor?`เกราะแตก! (เหลือ ${m.armor})`:"เกราะแตก!",mx,top-8,"#7dd3fc",now)}
+  if(m.armor>0){m.armor=Math.max(0,m.armor-layers);floatText2_(m.armor?`เกราะแตก! (เหลือ ${m.armor})`:"เกราะแตก!",mx,top-8,"#7dd3fc",now);puffs_(mx,my-12,{n:12,speed:120,cols:["#ffffff","#c0cbdc","#8b9bb4"],life:520,r:2.4,g:260,drag:1.6})}
   m.hp=Math.max(0,m.hp-dmg);m.flashUntil=now+140;m.anim="hurt";m.animAt=now;m.animUntil=now+400;
   const dx=m.fx-fromFx,dy=m.fy-fromFy,len=Math.hypot(dx,dy)||1,kb=m.mini?1.5:7;m.kx=dx/len*kb;m.ky=dy/len*kb;
   if(!m.mini)m.pauseUntil=Math.max(m.pauseUntil,now+300);if(m.state==="wander")m.state="chase";
-  floatText2_("-"+dmg,mx,top,"#fde047",now);canvasFx_("hit",mx,my-10,0.35);SFX.hit&&SFX.hit();
+  kick_(m,-9);if(m._m)m._m.tilt=(dx<0?-1:1)*(m.mini?0.06:0.3);const big=!!layers||m.hp<=0;impact_(mx-dx/len*4,my-monBody_(m)[1]*0.5,dx/len,dy/len,big);hitStop_(big?85:45);shake_(big?2.6:1.1,big?240:140);
+  floatText2_("-"+dmg,mx,top,"#fde047",now);canvasFx_("hit",mx,my-10,0.35,30);SFX.hit&&SFX.hit();
   if(m.hp<=0){killMon_(m,now);return true}
   return false;
 }
 function killMon_(m,now){
   m.dead=true;m.anim="death";m.animAt=now;m.animUntil=now+500;m.kx=m.ky=0;
   const [mx,my]=footPx_(m.fx,m.fy),e=save.explore,z=m.stage,wasReady=gateReady_(z,e.kills[z],(e.armorKills||{})[z],QUEST_KILLS);
-  canvasFx_("smoke",mx,my-8,0.45);
+  later_(now,190,()=>{canvasFx_("smoke",mx,my-8,0.45,28);puffs_(mx,my-monBody_(m)[1]*0.45,{n:m.mini?30:14,speed:m.mini?150:95,cols:["#ffffff","#ffe9b0","#c0cbdc"],life:480,r:2.6})});
   setTimeout(()=>{if(X)X.mons=X.mons.filter(q=>q!==m)},500);
   const s=monsterStats(z),r=fieldReward_(s.gold,s.xp,!!m.night||!!m.mini,rewardMul());
   coinSplit_(r.gold).forEach(v=>{const a=Math.random()*Math.PI*2,sp=18+Math.random()*16;
-    (X.coins=X.coins||[]).push({wx:mx,wy:my-6,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-50,gold:v,t0:now})});
+    (X.coins=X.coins||[]).push({wx:mx,wy:my-6,vx:Math.cos(a)*sp*2.2,vy:Math.sin(a)*sp*1.5,gold:v,t0:now})});
   // นับการปราบ (ภารกิจประตูทุ่ง · ภารกิจรายวัน · สมุดมอนสเตอร์ · สถิติ)
   e.kills[z]=(e.kills[z]||0)+1;
   if(m.armorMax>0){e.armorKills=e.armorKills||{};e.armorKills[z]=(e.armorKills[z]||0)+1}
@@ -251,8 +256,8 @@ function updateCoins_(now,sec){
   X.coins=X.coins.filter(c=>{
     const age=now-c.t0;if(age>20000){save.gold+=c.gold;updateExHud_();persist();return false}   // หมดเวลา → เงินเข้าอยู่ดี
     const dx=px-c.wx,dy=(py-6)-c.wy,d=Math.hypot(dx,dy);
-    if(age>400&&d<TS*COIN_PULL_TILES){if(d<5){save.gold+=c.gold;SFX.coin&&SFX.coin();updateExHud_();persist();return false}c.vx=dx/d*160;c.vy=dy/d*160}
-    else{c.vx*=Math.pow(0.05,sec);c.vy=c.vy*Math.pow(0.05,sec)+(age<400?180*sec:0)}
+    if(age>400&&d<TS*COIN_PULL_TILES){if(d<5){save.gold+=c.gold;SFX.coin&&SFX.coin();updateExHud_();persist();return false}const v=60+Math.min(200,(age-400)*0.5),k=toward_(sec,14);c.vx+=(dx/d*v-c.vx)*k;c.vy+=(dy/d*v-c.vy)*k}
+    else{const q=Math.pow(0.02,sec);c.vx*=q;c.vy*=q}
     c.wx+=c.vx*sec;c.wy+=c.vy*sec;return true;
   });
 }
@@ -260,13 +265,13 @@ function updateCoins_(now,sec){
 /* ---- เอฟเฟกต์ภาพเคลื่อนไหวในพิกัดโลก (ตามกล้อง) จากแถบใน assets/fx ---- */
 const FX_IMG={};
 function fxImg_(name){if(!FX_IMG[name]){const i=new Image();i.src=`assets/fx/${name}.png?v=${FX_VER}`;FX_IMG[name]=i}return FX_IMG[name]}
-function canvasFx_(name,wx,wy,scale,fps){if(!X||!FX_SHEETS[name])return;fxImg_(name);(X.fxs=X.fxs||[]).push({name,wx,wy,scale:scale||1,fps:fps||20,t0:performance.now()})}
+function canvasFx_(name,wx,wy,scale,fps){if(!X||!FX_SHEETS[name])return;fxImg_(name);(X.fxs=X.fxs||[]).push({name,wx,wy,scale:scale||1,fps:fps||26,t0:performance.now()})}
 function drawCanvasFx_(c,camX,camY,now){
   if(!X.fxs||!X.fxs.length)return;
   X.fxs=X.fxs.filter(f=>{
     const [w,h,n]=FX_SHEETS[f.name],fr=Math.floor(Math.max(0,now-f.t0)*f.fps/1000);if(fr>=n)return false;
     const img=fxImg_(f.name);if(!img.complete||!img.naturalWidth)return true;
-    const W=w*f.scale,H=h*f.scale;c.drawImage(img,fr*w,0,w,h,Math.round(f.wx-W/2-camX),Math.round(f.wy-H/2-camY),W,H);
+    const W=w*f.scale,H=h*f.scale,k=(now-f.t0)*f.fps/1000/n;c.imageSmoothingEnabled=true;c.globalAlpha=k>0.7?1-(k-0.7)/0.3:1;c.drawImage(img,fr*w,0,w,h,f.wx-W/2-camX,f.wy-H/2-camY,W,H);c.globalAlpha=1;c.imageSmoothingEnabled=false;
     return true;
   });
 }
@@ -274,13 +279,15 @@ function drawCanvasFx_(c,camX,camY,now){
 function drawCombatMarks_(c,camX,camY,now){
   X.mons.forEach(m=>{
     if(m.dead||(m.armor<=0&&m.hp>=m.maxHp))return;
-    const [mx,my]=footPx_(m.fx,m.fy),W=m.mini?44:16,x=Math.round(mx-W/2-camX),y=Math.round(my-monBody_(m)[1]-8-camY);
-    c.fillStyle="#181425";c.fillRect(x-1,y-1,W+2,4);c.fillStyle="#3a0f17";c.fillRect(x,y,W,2);c.fillStyle="#e43b44";c.fillRect(x,y,Math.round(W*m.hp/m.maxHp),2);
+    const [mx,my]=footPx_(m.fx,m.fy),W=m.mini?44:16,x=snap_(mx-W/2-camX),y=snap_(my-monBody_(m)[1]-8-camY);
+    c.fillStyle="#181425";c.fillRect(x-1,y-1,W+2,4);c.fillStyle="#3a0f17";c.fillRect(x,y,W,2);
+    m.hpv=m.hpv==null||m.hpv<m.hp?m.hp:m.hpv+(m.hp-m.hpv)*0.07;c.fillStyle="#fff3b0";c.fillRect(x,y,W*m.hpv/m.maxHp,2);c.fillStyle="#e43b44";c.fillRect(x,y,W*m.hp/m.maxHp,2);   // แถบสว่าง = เลือดที่เพิ่งหาย ค่อย ๆ ไหลตาม
     for(let i=0;i<m.armor;i++){const ax=x+W+1+i*6,ay=y-3;   // โล่เล็ก ๆ = เกราะ 1 ชั้น
       c.fillStyle="#181425";c.fillRect(ax-1,ay-1,7,8);c.fillStyle="#8b9bb4";c.fillRect(ax,ay,5,5);c.fillRect(ax+1,ay+5,3,1);c.fillStyle="#c0cbdc";c.fillRect(ax+1,ay+1,1,3)}
   });
-  (X.coins||[]).forEach(cn=>{const x=Math.round(cn.wx-camX),y=Math.round(cn.wy-camY);
-    c.fillStyle="#7a4a10";c.fillRect(x-2,y-2,5,5);c.fillStyle="#feae34";c.fillRect(x-2,y-1,5,3);c.fillRect(x-1,y-2,3,5);c.fillStyle="#fee761";c.fillRect(x-1,y-1,1,2)});
+  (X.coins||[]).forEach(cn=>{const a=now-cn.t0,b=a<380?16*4*(a/380)*(1-a/380):a<620?6*4*((a-380)/240)*(1-(a-380)/240):a<760?2*4*((a-620)/140)*(1-(a-620)/140):0;   // กระดอนพื้น 3 ครั้ง แล้วหมุนวาว
+    const x=cn.wx-camX,y=cn.wy-camY,w=Math.max(0.22,Math.abs(Math.cos(a/170+cn.wx)));c.fillStyle="rgba(0,0,0,.22)";c.beginPath();c.ellipse(x,y+3,2.6*w+0.4,1,0,0,Math.PI*2);c.fill();
+    const o=(rx,ry,q)=>{c.fillStyle=q;c.beginPath();c.ellipse(x,y-b,rx*w,ry,0,0,Math.PI*2);c.fill()};o(3.3,3.3,"#7a4a10");o(2.6,2.6,"#feae34");o(1.5,1.7,"#fee761")});
 }
 
 // ปุ่ม ✨: วงคูลดาวน์ · จางเมื่อไม่มีเป้าหมาย · ซ่อนเมื่อไม่ได้อยู่ในทุ่ง
