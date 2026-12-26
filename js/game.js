@@ -137,16 +137,21 @@ function renderTitle(refreshOnly){
   showTitleForm("menu");
   showScreen("title");
 }
-// ช่องเลือก/หน้าข้อมูลตัวละคร: ใช้ตัวเดินบนแผนที่ (Soldier สีตามอาชีพ) · ภาพยังไม่โหลด → ภาพชิบิ
+// ช่องเลือก/หน้าข้อมูลตัวละคร: ใช้ตัวเดินบนแผนที่ · ภาพยังไม่โหลด → ภาพชิบิ
 function pickerHeroImg_(a,size,outfit){return heroSpriteIcon_(a,size,outfit)||heroImg(a,size)}
 function renderAvatarGrid_(elId,selected,onPick){
   const grid=$(elId);grid.innerHTML="";
   AVATARS.forEach(a=>{
-    const b=document.createElement("button");b.type="button";b.innerHTML=pickerHeroImg_(a,36)+`<small>${esc(HERO_CLASSES[a].name)}</small>`;b.title=HERO_CLASSES[a].name;
+    const b=document.createElement("button");b.type="button";b.innerHTML=pickerHeroImg_(a,42)+`<small>${esc(HERO_CLASSES[a].name)}</small>`;b.title=HERO_CLASSES[a].name;
     if(a===selected)b.className="sel";
     b.onclick=()=>{SFX.click();onPick(a)};
     grid.appendChild(b);
   });
+  // ท่าของตัวที่เลือกอยู่
+  let brief=grid.nextElementSibling;if(!brief||!brief.classList.contains("kit-brief")){brief=document.createElement("p");brief.className="kit-brief";grid.after(brief)}
+  const kit=heroKit_(heroKey(selected));
+  brief.innerHTML=`<b>⚔️ ${kit.attack.name}</b> ${kit.attack.desc}<br><b>${kit.skill.icon} ${kit.skill.name}</b> ${kit.skill.desc}`;
+  if(typeof iconize_==="function")iconize_(brief,true);
 }
 function showTitleForm(which){
   $("title-menu").classList.toggle("hidden",which!=="menu");
@@ -706,7 +711,7 @@ function buyItem(k){
 function openHero(from){
   SFX.click();navBack=from||"map";
   const s=save.stats,total=s.correct+s.wrong;
-  $("hero-avatar").innerHTML=pickerHeroImg_(save.avatar,72,save.outfit);
+  $("hero-avatar").innerHTML=pickerHeroImg_(save.avatar,84,save.outfit);
   $("hero-name").textContent=save.name;
   $("hero-title").textContent=`Lv.${save.level} · ${heroTitle(save.level)}`;
   $("hero-account").textContent=save.studentId?`บัญชีนักเรียน: ${save.studentId}`:"ผู้เยี่ยมชม (เซฟอยู่ในเครื่องนี้เท่านั้น)";
@@ -718,7 +723,7 @@ function openHero(from){
     cell("🔥 คอมโบสูงสุด",s.bestCombo),cell("💥 คริติคอล",s.crits),
     cell("👑 ปราบบอส",s.bossKills),cell("🗺️ ดินแดนที่กู้คืน",`${WORLDS.filter((w,i)=>bossCleared_(save,i)).length}/${WORLDS.length}`)
   ].join("");
-  renderAvatarGrid_("hero-avatars",save.avatar,function pick(a){save.avatar=a;persist();$("hero-avatar").innerHTML=pickerHeroImg_(a,72,save.outfit);renderAvatarGrid_("hero-avatars",a,pick)});
+  renderAvatarGrid_("hero-avatars",save.avatar,function pick(a){save.avatar=a;persist();$("hero-avatar").innerHTML=pickerHeroImg_(a,84,save.outfit);renderAvatarGrid_("hero-avatars",a,pick)});
   showScreen("hero");
 }
 function resetProgress(){

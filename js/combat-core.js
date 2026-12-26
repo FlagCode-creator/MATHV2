@@ -69,24 +69,13 @@ function interactTargets_(fx,fy,dir){
   add(px,py);
   return out;
 }
-// พื้นที่ดาบเทียบกับเท้าผู้เล่น (วัดจากเฟรมฟันจริงของ soldier_attack01 × 1.5): ข้างหน้า 2–31 px · 23 px เหนือเท้าถึง 5 px ใต้เท้า
-// ตัวมอน: กว้าง 14 สูง 18 px เหนือเท้า (คูณขนาดตัว) · ดาบโดนเมื่อสองกล่องทับกัน
-const SWORD_BOX={x0:2,x1:31,y0:-23,y1:5};
-function swordHits_(ox,oy,face,mx,my,ms){
-  const s=ms||1,hw=7*s,hh=18*s,left=face==="left";
-  const sx0=left?ox-SWORD_BOX.x1:ox+SWORD_BOX.x0,sx1=left?ox-SWORD_BOX.x0:ox+SWORD_BOX.x1;
-  return mx+hw>sx0&&mx-hw<sx1&&my>oy+SWORD_BOX.y0&&my-hh<oy+SWORD_BOX.y1;
-}
-
-/* ---- ชั้นความแข็งแรง → เกราะ → ระดับโจทย์ ---- */
+/* ---- ชั้นความแข็งแรง → เกราะ ---- */
 function tierFor_(zoneId,index,night){if(night)return 4;return zoneId==="A"?1:(zoneId==="B"||zoneId==="C")?2:3}
 function armorFor_(tier,index){return tier===1?0:tier===2?(index%3===0?1:0):tier===3?1:2}
-const SUB_RANGE={1:[1,2],2:[2,3],3:[3,4],4:[4,5]};
-function questionSubFor_(tier,kills){const [lo,hi]=SUB_RANGE[tier]||SUB_RANGE[1];return Math.min(hi,lo+Math.floor((kills||0)/3))}
 
 /* ---- ความเสียหาย / HP / รางวัล ---- */
 function swordDmg_(atk){return Math.max(1,Math.ceil(atk*0.2))}
-function skillDmg_(atk,streak){return Math.round(swordDmg_(atk)*5*(1+Math.min(streak||0,5)*0.1))}
+function skillDmg_(atk,streak,mul=5){return Math.round(swordDmg_(atk)*mul*(1+Math.min(streak||0,5)*0.1))}
 function monHp_(tier,atk){return swordDmg_(atk)*[6,8,10,12][tier-1]}
 function contactDmg_(stageAtk,takenMul){return Math.max(1,Math.round(stageAtk*0.5*takenMul))}
 function fieldReward_(gold,xp,strong,mul){

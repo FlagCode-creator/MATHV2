@@ -93,21 +93,49 @@ const NIGHT_MON={
 };
 const TINY_FOOT=58,TINY_CX=52;
 const NIGHT_STATE={day:-1,gone:{}};   // ปีศาจที่ถูกปราบแล้วในคืนนี้
-function tinyImg_(kind,anim){return packImg_(kind+"_"+anim)}
+// มอนสเตอร์ประจำทุ่ง 5 ชนิด (field_mons.png สร้างจาก tools/make_sprites.py) · body = [ครึ่งกว้าง, สูง] ของตัว (px) ใช้คิดระยะโดนตี
+const FIELD_FRAMES={idle:4,walk:6,attack01:4,hurt:2,death:4},FIELD_COL={idle:0,walk:4,attack01:10,hurt:14,death:16};
+const FIELD_MON={fmA:{row:0,body:[10,15]},fmB:{row:1,body:[15,24]},fmC:{row:2,body:[7,19]},fmD:{row:3,body:[15,18]},fmE:{row:4,body:[11,17]}};
+packImg_("field_mons");
+const monFrames_=kind=>FIELD_MON[kind]?FIELD_FRAMES:NIGHT_MON[kind].frames;
+const monKind_=m=>m.night||m.tiny;
+const monScale_=m=>m.tier===3&&!FIELD_MON[monKind_(m)]?1.3:1;
+function monBody_(m){const F=FIELD_MON[monKind_(m)],s=monScale_(m);return F?F.body:[7*s,18*s]}
+function tinyImg_(kind,anim){return FIELD_MON[kind]?packImg_("field_mons"):packImg_(kind+"_"+anim)}
+// จัดเฟรม 48×40 ของแผ่นรวมลงช่อง 100×100 แบบเดียวกับชุด Tiny RPG → ใช้โค้ดวาด/ฉากต่อสู้/สมุดมอนสเตอร์ร่วมกันได้
+const FIELD_SHEET={};
+function fieldMonSheet_(kind,anim){
+  const key=kind+anim;if(FIELD_SHEET[key])return FIELD_SHEET[key];
+  const src=packImg_("field_mons");if(!src.complete||!src.naturalWidth)return {width:0};
+  const n=FIELD_FRAMES[anim],cv=document.createElement("canvas");cv.width=n*100;cv.height=100;const c=cv.getContext("2d");
+  for(let i=0;i<n;i++)c.drawImage(src,(FIELD_COL[anim]+i)*48,FIELD_MON[kind].row*40,48,40,i*100+28,22,48,40);
+  return FIELD_SHEET[key]=cv;
+}
 // วาดบนแผนที่ (ขนาดจริง 1:1)
 function drawTinyMon_(c,m,camX,camY,now){
-  const kind=m.night||m.tiny,F=NIGHT_MON[kind].frames;
+  const kind=monKind_(m),F=monFrames_(kind),frozen=m.frozenUntil>now;
   const anim=m.anim&&F[m.anim]?m.anim:(m.t<1?"walk":"idle"),img=tinyTinted_(kind,anim,m.hue||0);if(!img.width&&!img.naturalWidth)return;
-  const n=F[anim],oneShot=anim==="hurt"||anim==="death"||anim==="attack01";
-  const f=oneShot?Math.min(n-1,Math.floor((now-(m.animAt||now))/100)):Math.floor(now/(anim==="walk"?90:140)+(m.x||0))%n;
-  const x=Math.round(m.fx*TS+8-camX),y=Math.round(m.fy*TS+TS-camY),s=m.tier===3?1.3:1;   // ชั้น 3 (ตัวใหญ่) วาดใหญ่ขึ้น
-  c.fillStyle="rgba(0,0,0,.3)";c.beginPath();c.ellipse(x,y-1,7*s,2.2*s,0,0,Math.PI*2);c.fill();
+  const n=F[anim],body=monBody_(m),oneShot=anim==="hurt"||anim==="death"||anim==="attack01";
+  const f=frozen?0:oneShot?Math.min(n-1,Math.floor((now-(m.animAt||now))/100)):Math.floor(now/(anim==="walk"?90:140)+(m.x||0))%n;
+  const x=Math.round(m.fx*TS+8-camX),y=Math.round(m.fy*TS+TS-camY),s=monScale_(m);
+  c.fillStyle="rgba(0,0,0,.3)";c.beginPath();c.ellipse(x,y-1,Math.min(12,body[0]),2.2*s,0,0,Math.PI*2);c.fill();
   // ปีศาจกลางคืน: แสงแดงเรือง ๆ ให้เห็นในความมืด
   if(m.night){c.globalCompositeOperation="lighter";const g=c.createRadialGradient(x,y-10,0,x,y-10,16);g.addColorStop(0,"rgba(255,60,60,.28)");g.addColorStop(1,"rgba(255,60,60,0)");c.fillStyle=g;c.fillRect(x-16,y-26,32,32);c.globalCompositeOperation="source-over"}
   c.save();c.translate(x,y);c.scale(m.flip?-s:s,s);c.imageSmoothingEnabled=false;
   c.drawImage(img,f*100,0,100,100,-TINY_CX,-TINY_FOOT-1,100,100);
   if(m.flashUntil>now){c.globalCompositeOperation="lighter";c.globalAlpha=0.7;c.drawImage(img,f*100,0,100,100,-TINY_CX,-TINY_FOOT-1,100,100)}   // โดนตี → กะพริบขาว
   c.restore();
+  if(frozen)drawIce_(c,x,y,body);else if(m.burnUntil>now)drawBurn_(c,x,y,body,now);
+}
+// ก้อนน้ำแข็งครอบตัว / เปลวไฟเกาะตัว (สถานะจากสกิล)
+function drawIce_(c,x,y,[bw,bh]){
+  c.fillStyle="rgba(125,211,252,.45)";c.fillRect(x-bw-2,y-bh-3,bw*2+4,bh+3);
+  c.fillStyle="#e0f7ff";c.fillRect(x-bw-2,y-bh-3,bw*2+4,1);c.fillRect(x-bw-2,y-bh-3,1,bh+3);c.fillRect(x-bw+1,y-bh,1,6);c.fillRect(x-bw+3,y-bh,1,3);
+  c.fillStyle="#38bdf8";c.fillRect(x-bw-2,y-1,bw*2+4,1);c.fillRect(x+bw+1,y-bh-3,1,bh+3);
+}
+function drawBurn_(c,x,y,[bw,bh],now){
+  for(let i=0;i<5;i++){const k=((now/320)+i*0.37)%1,fx=x-bw+(i*2+1)*bw/5,h=Math.round((1-k)*4)+1;
+    c.fillStyle=k<0.35?"#fee761":k<0.7?"#feae34":"#e43b44";c.fillRect(Math.round(fx),Math.round(y-3-k*bh),2,h)}
 }
 // เกิด/หายตามช่วงเวลา (เรียกทุกเฟรมจาก updateCombat_ ใน js/combat.js)
 function updateNightMons_(now){
@@ -130,7 +158,7 @@ function tinyBattleStart_(el,kind,hue){
   el.innerHTML="";const cv=document.createElement("canvas");cv.width=TINY_CROP.w;cv.height=TINY_CROP.h;cv.className="tiny-mon";
   cv.style.width=Math.round(TINY_CROP.w*TINY_SCALE)+"px";cv.style.height=Math.round(TINY_CROP.h*TINY_SCALE)+"px";el.appendChild(cv);
   const st={kind,hue:hue||0,anim:"idle",t0:performance.now(),cv};el._tiny=st;
-  const tick=()=>{if(el._tiny!==st)return;const now=performance.now(),F=NIGHT_MON[kind].frames;let f=Math.floor((now-st.t0)/110);
+  const tick=()=>{if(el._tiny!==st)return;const now=performance.now(),F=monFrames_(kind);let f=Math.floor((now-st.t0)/110);
     if(st.anim!=="idle"&&f>=F[st.anim]){if(st.anim==="death")f=F.death-1;else{st.anim="idle";st.t0=now;f=0}}
     const img=tinyTinted_(kind,st.anim,st.hue),c=cv.getContext("2d");c.clearRect(0,0,cv.width,cv.height);
     if(img.width||img.naturalWidth){c.save();c.translate(cv.width,0);c.scale(-1,1);c.imageSmoothingEnabled=false;   // หันหน้าเข้าหาผู้เล่น
@@ -147,59 +175,56 @@ MS_CHARS.forEach(k=>{MS_SHEETS["ms_"+k]=1});
 const MS_SCALE={ms_npc_kid:0.85};
 function msKeyFor_(k){if(!k)return null;if(MS_SHEETS[k])return k;const s=k.indexOf("hero:")===0?k.slice(5):k;return MS_CHARS.has(s)?"ms_"+s:null}
 
-/* ---- ตัวผู้เล่น: Soldier จาก Tiny RPG Character Asset Pack 01 (soldier_idle/walk.png) ----
-   ช่อง 100×100 เรียงแนวนอน หันขวา (หันซ้าย = กลับภาพ · เดินขึ้น/ลง = หันทางเดิมไว้) · เท้าอยู่แถว 56 กลางตัว x=49 (ลบเงาที่ติดมากับภาพออกแล้ว)
-   ชุดเกราะ (สีเทาฟ้า) และเสื้อ (สีแดง) ย้อมตามสีอาชีพ (HERO_SHIRT) · ซื้อเสื้อที่ราวเสื้อ → ใช้สีนั้นแทน · นักเรียนชาย = สีเดิมของภาพ */
-const HERO_SP={foot:56,cx:49,scale:1.5,frames:{idle:6,walk:8,attack01:6}},HERO_SP_CACHE={};
-["idle","walk","attack01"].forEach(a=>packImg_("soldier_"+a));   // โหลดไว้ก่อนเข้าแผนที่
-function heroSpriteColor_(avatar,outfit){
-  if(outfit&&OUTFIT_PAL[outfit])return outfit;
-  const k=heroKey(avatar);return k==="student_m"?null:HERO_SHIRT[k]||null;
-}
-// ย้อมสีตามอาชีพ: เกราะเทาฟ้า (น้ำเงินมากกว่าแดง) → ผสมสีอาชีพตามความสว่าง · ผ้าสีแดง → สีอาชีพ เข้ม/กลาง/สว่าง
-function heroSpriteImg_(anim,avatar,outfit){
-  if(avatar===undefined){avatar=save&&save.avatar;outfit=save&&save.outfit}
-  const base=packImg_("soldier_"+anim);if(!base.complete||!base.naturalWidth)return null;
-  const col=heroSpriteColor_(avatar,outfit),to=col&&SHIRT_BASE[col];if(!to)return base;
-  const ck=anim+col;if(HERO_SP_CACHE[ck])return HERO_SP_CACHE[ck];
-  const rgb=to.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
-  const cv=document.createElement("canvas");cv.width=base.naturalWidth;cv.height=base.naturalHeight;const c=cv.getContext("2d");c.drawImage(base,0,0);
-  const id=c.getImageData(0,0,cv.width,cv.height),d=id.data;
-  const mid=rgb[1],midL=(mid[0]+mid[1]+mid[2])/3||1;
-  for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2];if(!d[i+3])continue;
-    if(r>=60&&g<=r*0.5&&Math.abs(g-b)<=12){const t=rgb[r<85?0:r<120?1:2];d[i]=t[0];d[i+1]=t[1];d[i+2]=t[2];continue}   // ผ้าแดง
-    if(r>50&&b-r>=12&&b-r<=45){const k=(r+g+b)/3/midL;   // เกราะเทาฟ้า: คงความมืด/สว่างเดิม แต่เปลี่ยนเป็นสีอาชีพ
-      for(let j=0;j<3;j++)d[i+j]=Math.min(255,Math.round(d[i+j]*0.3+mid[j]*k*0.7))}}
-  c.putImageData(id,0,0);return HERO_SP_CACHE[ck]=cv;
+/* ---- ตัวผู้เล่น 12 ตัว (heroes.png สร้างจาก tools/make_sprites.py — วาดให้ตรงกับภาพใหญ่ของแต่ละตัว) ----
+   ช่อง 64×48 แถวละตัว · หันขวา (หันซ้าย = กลับภาพ · เดินขึ้น/ลง = หันทางเดิมไว้) · ขนาด 1:1 เท่าชาวบ้าน
+   ซื้อเสื้อที่ราวเสื้อ → เปลี่ยนสามโทนสีหลักของตัวนั้น (tones: เข้ม กลาง สว่าง) เป็นสีเสื้อ */
+const HERO_ATLAS={w:64,h:48,cx:26,foot:44,anims:{idle:[0,4],walk:[4,6],attack:[10,6]},
+  rows:["student_m","student_f","warrior","warrior_r","mage","mage_b","ninja","ninja_r","archer","archer_b","princess","prince"]};
+const HERO_TONES={student_m:["","c0cbdc","ffffff"],warrior:["124e89","0f7fc4","4fb7f0"],warrior_r:["9e2835","e43b44","f6757a"],mage:["3f2a75","68429e","9a6bd1"],
+  ninja:["1c2247","343c78","545fa8"],archer:["265c42","3e8948","63c74d"],archer_b:["4a2c22","7a4a30","a8693f"],princess:["b55088","e8729f","fba9c4"],prince:["1d3b8a","2f5fd0","6c9bf5"]};
+HERO_TONES.student_f=HERO_TONES.student_m;HERO_TONES.mage_b=HERO_TONES.warrior;HERO_TONES.ninja_r=HERO_TONES.warrior_r;
+packImg_("heroes");   // โหลดไว้ก่อนเข้าแผนที่
+const HERO_ROW={};
+// แถวภาพของตัวละคร (สีเดิมหรือสีเสื้อที่ใส่) · ภาพยังไม่โหลด → null
+function heroRow_(avatar,outfit){
+  const k=heroKey(avatar),to=outfit&&OUTFIT_PAL[outfit],ck=k+"|"+(to?outfit:"");if(HERO_ROW[ck])return HERO_ROW[ck];
+  const src=packImg_("heroes");if(!src.complete||!src.naturalWidth)return null;
+  const A=HERO_ATLAS,cv=document.createElement("canvas");cv.width=src.naturalWidth;cv.height=A.h;const c=cv.getContext("2d");
+  c.drawImage(src,0,-A.rows.indexOf(k)*A.h);
+  if(to){const id=c.getImageData(0,0,cv.width,cv.height),d=id.data,map={};
+    HERO_TONES[k].forEach((h,i)=>{if(h)map[parseInt(h,16)]=[1,3,5].map(q=>parseInt(to[i].slice(q,q+2),16))});
+    for(let i=0;i<d.length;i+=4){const n=d[i+3]&&map[(d[i]<<16)|(d[i+1]<<8)|d[i+2]];if(n){d[i]=n[0];d[i+1]=n[1];d[i+2]=n[2]}}
+    c.putImageData(id,0,0)}
+  return HERO_ROW[ck]=cv;
 }
 function drawHeroSprite_(c,dir,fx,fy,camX,camY,ent,now){
-  const moving=ent&&(ent.moving||ent.t<1),swinging=ent&&ent.swingUntil>now&&now>=(ent.swingAt||0);
-  const anim=swinging?"attack01":moving?"walk":"idle",img=heroSpriteImg_(anim)||heroSpriteImg_("idle");if(!img)return false;
+  const img=heroRow_(save&&save.avatar,save&&save.outfit);if(!img)return false;
+  const A=HERO_ATLAS,moving=ent&&(ent.moving||ent.t<1),swinging=ent&&ent.swingUntil>now&&now>=(ent.swingAt||0);
   if(dir==="left"||dir==="right")ent._face=dir;
-  const f=swinging?Math.min(5,Math.floor((now-ent.swingAt)/55)):Math.floor(now/(moving?95:150))%HERO_SP.frames[anim],flip=(ent._face||"right")==="left",s=HERO_SP.scale;
+  const [col,n]=A.anims[swinging?"attack":moving?"walk":"idle"];
+  const f=swinging?Math.min(n-1,Math.floor((now-ent.swingAt)/(ent.swingUntil-ent.swingAt)*n)):Math.floor(now/(moving?95:190))%n;
   const x=Math.round(fx*TS+8-camX),y=Math.round(fy*TS+TS-camY);
-  c.fillStyle="rgba(0,0,0,.26)";c.beginPath();c.ellipse(x,y-1,6,2.2,0,0,Math.PI*2);c.fill();
-  c.save();c.translate(x,y);c.scale(flip?-s:s,s);c.imageSmoothingEnabled=false;   // ขยายให้สูงพอ ๆ กับชาวบ้าน Mana Seed
-  c.drawImage(img,f*100,0,100,100,-HERO_SP.cx,-HERO_SP.foot-1,100,100);c.restore();
+  c.fillStyle="rgba(0,0,0,.26)";c.beginPath();c.ellipse(x,y-1,7,2.2,0,0,Math.PI*2);c.fill();
+  c.save();c.translate(x,y);if((ent._face||"right")==="left")c.scale(-1,1);c.imageSmoothingEnabled=false;
+  c.drawImage(img,(col+f)*A.w,0,A.w,A.h,-A.cx,-A.foot-1,A.w,A.h);c.restore();
   return true;
 }
-// รูปตัวละครสำหรับช่องเลือก/หน้าข้อมูลตัวละคร: ท่ายืน สีตามอาชีพ (ยังไม่โหลด → null)
-const HERO_SP_ICON={};
+// รูปตัวละครสำหรับช่องเลือก/หน้าข้อมูลตัวละคร: ท่ายืน 28×28 (ยังไม่โหลด → null)
+const HERO_ICON={};
 function heroSpriteIcon_(avatar,size,outfit){
-  const col=heroSpriteColor_(avatar,outfit)||"base";
-  let url=HERO_SP_ICON[col];
-  if(!url){const img=heroSpriteImg_("idle",avatar,outfit);if(!img)return null;
-    const cv=document.createElement("canvas");cv.width=20;cv.height=21;const c=cv.getContext("2d");c.imageSmoothingEnabled=false;
-    c.drawImage(img,39,37,20,21,0,0,20,21);url=HERO_SP_ICON[col]=cv.toDataURL()}
-  return `<img class="sprite pixelated" src="${url}" height="${size}" width="${Math.round(size*20/21)}" alt="">`;
+  const key=heroKey(avatar)+"|"+(outfit||"");
+  let url=HERO_ICON[key];
+  if(!url){const img=heroRow_(avatar,outfit);if(!img)return null;
+    const cv=document.createElement("canvas");cv.width=cv.height=28;cv.getContext("2d").drawImage(img,14,19,28,28,0,0,28,28);url=HERO_ICON[key]=cv.toDataURL()}
+  return `<img class="sprite pixelated" src="${url}" height="${size}" width="${size}" alt="">`;
 }
 
-/* ---- มอนสเตอร์ในทุ่ง: ปีศาจ/อสูรจากชุด Tiny RPG ย้อมสีตามทุ่ง ---- */
-const ZONE_MON={A:{hue:130,short:"บวก"},B:{hue:-75,short:"ลบ"},C:{hue:185,short:"คูณ"},D:{hue:35,short:"หาร"},E:{hue:0,short:"ผสม"}};
-const zoneMonName_=(stage,kind)=>((kind||"demon")==="demon"?"ปีศาจ":"อสูร")+(ZONE_MON[stage]?ZONE_MON[stage].short:"");
+/* ---- มอนสเตอร์ในทุ่ง ---- */
+const zoneMonName_=stage=>(MONSTERS[stage]||{name:"มอนสเตอร์"}).name;
 const TINT={};
 // เลื่อนสี (hue) เฉพาะส่วนที่มีสี · ส่วนสีเทา/ดำ/ขาวคงเดิม
 function tinyTinted_(kind,anim,hue){
+  if(FIELD_MON[kind])return fieldMonSheet_(kind,anim);
   const base=tinyImg_(kind,anim);if(!hue)return base;if(!base.complete||!base.naturalWidth)return base;
   const key=kind+anim+hue;if(TINT[key])return TINT[key];
   const cv=document.createElement("canvas");cv.width=base.naturalWidth;cv.height=base.naturalHeight;const c=cv.getContext("2d");c.drawImage(base,0,0);

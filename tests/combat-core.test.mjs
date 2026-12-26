@@ -34,10 +34,9 @@ test("facingTile_ looks one step ahead of the foot", () => {
   assert.deepEqual([...c.facingTile_(3, 4, "down")], [3, 5]);
 });
 
-test("tierFor_ / armorFor_ / questionSubFor_", () => {
+test("tierFor_ / armorFor_", () => {
   assert.deepEqual([c.tierFor_("A",0,false), c.tierFor_("C",1,false), c.tierFor_("E",2,false), c.tierFor_("B",0,true)], [1,2,3,4]);
   assert.deepEqual([c.armorFor_(1,0), c.armorFor_(2,0), c.armorFor_(2,1), c.armorFor_(3,4), c.armorFor_(4,0)], [0,1,0,1,2]);
-  assert.deepEqual([c.questionSubFor_(1,0), c.questionSubFor_(1,9), c.questionSubFor_(4,3)], [1,2,5]);
 });
 
 test("damage, HP and contact formulas", () => {
@@ -45,6 +44,7 @@ test("damage, HP and contact formulas", () => {
   assert.equal(c.swordDmg_(1), 1);
   assert.equal(c.skillDmg_(22, 0), 25);
   assert.equal(c.skillDmg_(22, 9), 38);
+  assert.equal(c.skillDmg_(22, 0, 8), 40);
   assert.equal(c.monHp_(3, 22), 50);
   assert.equal(c.contactDmg_(14, 0.85), 6);
 });
@@ -103,15 +103,4 @@ test("interactTargets_ includes the tile under the box's other front corner", ()
   assert.ok(t.includes("3,3") && t.includes("4,3"), t.join(" "));
   assert.equal(t[t.length - 1], "3,4");                 // own tile is the last resort
   assert.equal(new Set(t).size, t.length);              // no duplicates
-});
-
-test("swordHits_ matches the blade drawn in the strike frames", () => {
-  const ox = 200, oy = 200;                              // player foot point
-  assert.equal(c.swordHits_(ox, oy, "right", ox + 28, oy, 1), true);   // blade tip reaches ~30 px
-  assert.equal(c.swordHits_(ox, oy, "right", ox + 45, oy, 1), false);  // too far
-  assert.equal(c.swordHits_(ox, oy, "right", ox - 20, oy, 1), false);  // behind
-  assert.equal(c.swordHits_(ox, oy, "left", ox - 28, oy, 1), true);    // mirrored
-  assert.equal(c.swordHits_(ox, oy, "right", ox + 12, oy + 30, 1), false); // well below the blade
-  assert.equal(c.swordHits_(ox, oy, "right", ox + 12, oy - 45, 1), false); // well above
-  assert.equal(c.swordHits_(ox, oy, "right", ox + 38, oy, 1.3), true);  // big monster body reaches into the blade
 });

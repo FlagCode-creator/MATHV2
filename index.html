@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <!-- ?v= คือเลขเวอร์ชันไฟล์: service worker ของเว็บหลักแคชไฟล์ .css/.js แบบ cache-first
      แก้ไฟล์ไหนแล้วให้เพิ่มเลข ?v= ของไฟล์นั้น ผู้เล่นจะได้โหลดไฟล์ใหม่ทันที -->
-<link rel="stylesheet" href="css/game.css?v=26">
+<link rel="stylesheet" href="css/game.css?v=27">
 </head>
 <body>
 <div id="app" class="assets-loading">
@@ -214,6 +214,7 @@
    <span class="battle-label">🌳 ต้นไม้ทักษะ</span>
    <span class="chip">แต้ม <b id="skill-points"></b></span>
   </div>
+  <div id="kit-card" class="kit-card"></div>
   <p class="skill-note">เลเวลอัป 1 ครั้ง = 1 แต้ม · แต่ละสายต้องเรียนตามลำดับจากบนลงล่าง</p>
   <div id="skill-tree" class="skill-tree"></div>
  </section>
@@ -237,7 +238,7 @@
    <div id="ex-stick-zone" class="ex-stick-zone" aria-label="จอยสติ๊กสำหรับเดิน">
     <div id="ex-stick" class="ex-stick"><div id="ex-knob" class="ex-knob"></div></div>
    </div>
-   <button id="ex-a" type="button" class="ex-a" aria-label="คุย/ตรวจสอบ/ฟัน">A</button>
+   <button id="ex-a" type="button" class="ex-a" aria-label="คุย/ตรวจสอบ/โจมตี">A</button>
    <button id="ex-skill" type="button" class="ex-skill hidden" aria-label="สกิลคิดเลข">✨<span class="cd"></span></button>
    <div id="ex-rotate" class="ex-rotate hidden"><span>📱↻ หมุนจอเป็นแนวนอน จะเห็นแผนที่กว้างขึ้น</span><button type="button" onclick="dismissRotateHint()">×</button></div>
   </div>
@@ -295,21 +296,23 @@
 <script src="js/backgrounds.js?v=6"></script>
 <script src="js/chars.js?v=12"></script>
 <script src="js/tiles.js?v=25"></script>
-<script src="js/custom-assets.js?v=21"></script>
+<script src="js/custom-assets.js?v=22"></script>
 <script src="js/fx.js?v=3"></script>
 <script src="js/icons.js?v=1"></script>
-<script src="js/skills.js?v=1"></script>
+<script src="js/skills.js?v=2"></script>
 <script src="js/explore-data.js?v=12"></script>
-<script src="js/explore.js?v=43"></script>
-<script src="js/combat-core.js?v=7"></script>
-<script src="js/combat.js?v=9"></script>
+<script src="js/explore.js?v=44"></script>
+<script src="js/combat-core.js?v=8"></script>
+<script src="js/hero-kit.js?v=1"></script>
+<script src="js/combat.js?v=11"></script>
+<script src="js/hero-moves.js?v=2"></script>
 <script src="js/ambient.js?v=5"></script>
-<script src="js/critters.js?v=12"></script>
+<script src="js/critters.js?v=13"></script>
 <script src="js/interiors.js?v=2"></script>
 <script src="js/life.js?v=3"></script>
 <script src="js/data.js?v=3"></script>
 <script src="js/save.js?v=2"></script>
 <script src="js/audio.js?v=4"></script>
-<script src="js/game.js?v=27"></script>
+<script src="js/game.js?v=28"></script>
 </body>
 </html>

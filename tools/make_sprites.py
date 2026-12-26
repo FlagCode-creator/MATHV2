@@ -1,0 +1,284 @@
+# สร้างภาพตัวเดินบนแผนที่: ตัวละคร 12 ตัว (heroes.png) และมอนสเตอร์ในทุ่ง 5 ชนิด (field_mons.png)
+# วาดเองทั้งหมดให้ตรงกับภาพใหญ่ใน assets/custom — แก้ชิ้นส่วนตัวอักษรด้านล่างแล้วรัน:  python tools/make_sprites.py
+# heroes.png: ช่อง 64x48 · แถวละตัว (ลำดับ = HERO_ATLAS.rows ใน js/critters.js) · idle 4, walk 6, attack 6 · เท้า y=44 กลางตัว x=26
+# field_mons.png: ช่อง 48x40 · แถว A-E · idle 4, walk 6, attack 4, hurt 2, death 4 · เท้า y=36 กลางตัว x=24
+import math,os
+from PIL import Image,ImageDraw
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','packs')
+CW,CH,CX,FOOT=64,48,26,44
+INK=(24,20,37,255)
+hx=lambda h:tuple(int(h[i:i+2],16) for i in (0,2,4))+(255,)
+SK=dict(s='f6ca9f',S='dd9a6e',k='181425')
+def pal(**k):
+    p={**SK,'w':'ffffff','W':'c0cbdc','v':'8b9bb4','y':'feae34','Y':'fee761','o':'b86f50','O':'733e39'}
+    p.update(k);return {a:hx(b) for a,b in p.items()}
+RED=dict(a='9e2835',b='e43b44',c='f6757a');BLU=dict(a='124e89',b='0f7fc4',c='4fb7f0');PUR=dict(a='3f2a75',b='68429e',c='9a6bd1')
+NAV=dict(a='1c2247',b='343c78',c='545fa8');GRN=dict(a='265c42',b='3e8948',c='63c74d');BRN=dict(a='4a2c22',b='7a4a30',c='a8693f')
+PNK=dict(a='b55088',b='e8729f',c='fba9c4');RBL=dict(a='1d3b8a',b='2f5fd0',c='6c9bf5')
+HB={'1':'262b44','2':'3a4466','3':'5a6988'};HBR={'1':'5a3324','2':'8a5232','3':'b97a4a'};HY={'1':'c47b22','2':'f0b541','3':'fee08b'}
+BOY=["....22222.....","..2223332222..",".222332223322.",".122222222222.",".122222222222.",".1222222s22s2.",".122ssssssss..","..1sssksskss..","..Ssssksskss..","...Sssssssss..","....SSSSSS...."]
+GIRL=["....22222.....","..2223332222..",".222332223322.",".122222222222.",".122222222222.",".12222s22s222.",".122ssssssss2.",".12sssksskss2.",".12sssksskss2.",".122ssssssss2.",".122.SSSSSS..."]
+KNIGHT=["....bbbbbb....","..bbcccbbbbb..",".bbccbbbbbbbb.",".bbcbbbbbbbbb.",".bbbbwwwwwwwW.",".abbwwkwkwkwW.",".abbWwkwkwkwv.",".abbbssssssv..",".aabbsksskbb..","..aabssssbba..","...aabbbbaa..."]
+WIZ=["......bb......",".....bbcb.....","....bbbcb.....","....abbbcb....","...abbbbbcb...","...yyyyYyyy...","bbbbbbbbbbbbcb",".aaaaaaaaaaaa.","..WWsksskss...","..WwsksskswW..","..Wwwwwwwwww..","...WwwwwwwwW..","....WwwwwwW...",".....WwwwW....","......WwW....."]
+NINJA=["....bbbbb.....","..bbbcccbbbb..",".bbbccbbbbbbb.",".abbbbbbbbbbb.",".abbbbbbbbbbb.",".abbbbbbbbbbb.",".abbssssssssb.",".abbssksskssb.",".aabbbbbbbbbb.","..aabbbbbbbb..","...aaabbbbb..."]
+HOOD=["...bbbbbb.....","..bbcccbbbb...",".bbccbbbbbbb..",".bbcbbbbbbbbb.","abbbbb2222bbb.","abbbb22222s2b.","abbbssssssssb.","abbSssksskssb.","aabbssksskss..",".aabSsssssss..","..aaaSSSSS...."]
+PRINCESS=["...y..y..y....","...yyYyyYy....","..2223332222..",".222332223322.",".122222222222.",".12222s22s222.",".122ssssssss2.",".12sssksskss2.",".12sssksskss2.",".122sSssssss2.",".122.SSSSSS..."]
+PRINCE=["...y..y..y....","...yyYyyYy....","..2223332222..",".222332223322.",".122222222222.",".1222222s22s2.",".122ssssssss..","..1sssksskss..","..Ssssksskss..","...Sssssssss..","....SSSSSS...."]
+# ลำตัว 12 กว้าง: เสื้อทั่วไป / เกราะ / เสื้อคลุม / กระโปรงบาน
+SHIRT=["...cbbbbb...","..cbbbbbbb..","..bbbbbbbba.","..abbbbbbaa.","..adddddda..","...eeeeee..."]
+UNI=["...wwbbww...","..wwwwbwww..","..wwwwbwwwW.","..WwwwwwwWW.","..aaaaaaaa..","...bbbbbb..."]
+SKIRT=["...wwbbww...","..wwwbbwww..","..wwwwwwwwW.","..WwwwwwwWW.","..abbbbbba..","..abbabbab..",".aabbabbaba."]
+ARMOR=["..cbbbbbbb..",".ccbbyybbba.",".wbbbyybbbW.","..abbbbbba..","..yyyyyyyy..","..bbabbabb.."]
+GI=["...bbddbb...","..bbbbddbb..","..bbbddbbba.","..abddbbbaa.","..dddddddd..","...bbbbbb..."]
+TUNIC=["..cbbbbbbb..","..bbyoybbb..","..bbbybbbba.","..aoooooooa.","..abbbbbba..","..aabbabba.."]
+ROBE=["..cbbbybbb..","..bbbbybbbb.","..bbbbybbba.","..abbbybbba.","..abbbybbba.",".abbbbybbbba",".abbbbybbbba",".abbbbybbbba","abbbbbybbbbba"[:12],"yyyyyyyyyyyy"]
+GOWN=["...bbyybb...","..ccbyybcc..","...bbbbbb...","..bbccbbbb..",".bbccbbbbba.",".bccbbbbbba.",".bcbbbbbbba.","bbcbbbbbbbba","bccbbbbbbbba","wwwwwwwwwwww"]
+ROYAL=["..rwbyybwr..",".rrbbyybbrr.",".rrbbbbbbrr.",".rrwbbbbwrr.",".rryyyyyyrr.",".rr.wwwwrr.."]
+C={}
+def ch(k,**v):C[k]=v
+ch('student_m',head=BOY,body=UNI,leg='b',shoe='k',arm='w',wpn='ruler',back='pack',p=pal(**HB,**NAV))
+ch('student_f',head=GIRL,body=SKIRT,leg='w',shoe='k',arm='w',wpn='ruler',back='long',p=pal(**HB,**NAV))
+ch('warrior',head=KNIGHT,body=ARMOR,leg='b',shoe='v',arm='b',wpn='sword',plume=('9e2835','e43b44','f6757a'),shield=1,p=pal(**BLU))
+ch('warrior_r',head=KNIGHT,body=ARMOR,leg='b',shoe='v',arm='b',wpn='fire',plume=('c47b22','feae34','fee761'),shield=1,p=pal(**RED))
+ch('mage',head=WIZ,body=ROBE,robe=1,arm='b',wpn='staff',orb=('b55088','c86be8','f3c4ff'),p=pal(**PUR))
+ch('mage_b',head=WIZ,body=ROBE,robe=1,arm='b',wpn='staff',orb=('0f7fc4','2ce8f5','d8ffff'),p=pal(**BLU))
+ch('ninja',head=NINJA,body=GI,leg='b',shoe='a',arm='b',wpn='dagger',back='scarf',p=pal(**NAV,d='e43b44',e='9e2835'))
+ch('ninja_r',head=NINJA,body=GI,leg='b',shoe='a',arm='b',wpn='dagger',back='scarf',p=pal(**RED,d='3a4466',e='262b44'))
+ch('archer',head=HOOD,body=TUNIC,leg='o',shoe='O',arm='b',wpn='bow',back='cape',p=pal(**GRN,**HBR))
+ch('archer_b',head=BOY,body=TUNIC,leg='g',shoe='O',arm='b',wpn='xbow',back='quiver',p=pal(**BRN,**HBR,g='265c42'))
+ch('princess',head=PRINCESS,body=GOWN,robe=1,arm='s',wpn='wand',back='long',p=pal(**PNK,**HY))
+ch('prince',head=PRINCE,body=ROYAL,leg='w',shoe='b',arm='b',wpn='rapier',back='royal',p=pal(**RBL,**HY,r='e43b44'))
+def stamp(im,rows,x,y,p):
+    for j,r in enumerate(rows):
+        for i,c in enumerate(r):
+            if c!='.' and c!=' ':
+                X,Y=x+i,y+j
+                if 0<=X<CW and 0<=Y<CH: im.putpixel((X,Y),p[c])
+def px(im,x,y,c):
+    x,y=int(round(x)),int(round(y))
+    if 0<=x<CW and 0<=y<CH: im.putpixel((x,y),c if len(c)==4 else hx(c))
+def rod(im,x,y,ang,l0,l1,cols):   # เส้นหนา len(cols)
+    n=int((l1-l0)*2);ca,sa=math.cos(ang),-math.sin(ang)
+    for w,c in enumerate(cols):
+        off=w-(len(cols)-1)/2
+        for i in range(n+1):
+            d=l0+i/2;px(im,x+ca*d-sa*off,y+sa*d+ca*off,hx(c))
+def outline(im):
+    src=im.copy();q=src.load()
+    for y in range(CH):
+        for x in range(CW):
+            if q[x,y][3]==0 and any(0<=x+a<CW and 0<=y+b<CH and q[x+a,y+b][3] for a,b in((1,0),(-1,0),(0,1),(0,-1))): im.putpixel((x,y),INK)
+    return im
+WALK=[(-3,0,3,0),(-2,0,2,1),(0,0,0,2),(3,0,-3,0),(2,1,-2,0),(0,2,0,0)]
+D=math.radians
+def weapon(im,c,anim,f,hx_,hy,front):
+    w=c['wpn'];atk=anim=='attack'
+    if w in('sword','fire','ruler','dagger','rapier'):
+        ang={'attack':[100,125,140,20,-25,-30][f]}.get(anim,62)
+        L={'sword':14,'fire':15,'ruler':12,'dagger':9,'rapier':15}[w]
+        cols={'sword':['ffffff','c0cbdc','8b9bb4'],'fire':['fee761','feae34','e43b44'],'ruler':['fee08b','feae34'],'dagger':['ffffff','8b9bb4'],'rapier':['ffffff','c0cbdc']}[w]
+        if not atk and w!='dagger':L-=3
+        rod(im,hx_,hy,D(ang),2,L,cols)
+        rod(im,hx_,hy,D(ang),-1,1,['733e39']);
+        if w not in('ruler',):
+            rod(im,hx_+math.cos(D(ang))*2,hy-math.sin(D(ang))*2,D(ang+90),-2,2,['feae34'])
+    elif w=='staff':
+        ang={'attack':[90,105,110,70,60,75][f]}.get(anim,90)
+        rod(im,hx_,hy,D(ang),-5 if anim!='attack' else -6,10,['b86f50','733e39'])
+        ox,oy=hx_+math.cos(D(ang))*12,hy-math.sin(D(ang))*12
+        a,b,l=c['orb']
+        for i in range(-2,3):
+            for j in range(-2,3):
+                if abs(i)+abs(j)<=3: px(im,ox+i,oy+j,hx(l if i<0 and j<0 else a if i+j>1 else b))
+    elif w=='wand':
+        ang={'attack':[100,120,130,35,15,30][f]}.get(anim,60)
+        rod(im,hx_,hy,D(ang),-1,7,['feae34'])
+        ox,oy=hx_+math.cos(D(ang))*9,hy-math.sin(D(ang))*9
+        for i,j in((0,0),(1,0),(-1,0),(0,1),(0,-1),(2,0),(-2,0),(0,-2),(1,1),(-1,1)): px(im,ox+i,oy+j,hx('fff3b0' if (i,j)==(0,0) else 'ff77a8'))
+    elif w=='bow':
+        pull=[0,2,4,4,0,0][f] if atk else 0
+        bx=hx_+1
+        for t in range(-7,8):
+            q=3.2*math.cos(t/7*math.pi/2); px(im,bx+q,hy+t,hx('b86f50'));px(im,bx+q+1,hy+t,hx('733e39'))
+            px(im,bx-pull*(1-abs(t)/7),hy+t,hx('ffffff'))
+        if atk and f<4: rod(im,bx-pull,hy,0,0,10,['fee08b']);px(im,bx-pull+11,hy,hx('ffffff'))
+    elif w=='xbow':
+        rod(im,hx_,hy,0 if atk else D(-20),-3,8,['8b9bb4','733e39'])
+        for t in range(-5,6): px(im,hx_+7-abs(t)*.5,hy+t+(0 if atk else 2),hx('b86f50'))
+        if atk and f<3: rod(im,hx_,hy-1,0,2,11,['ffffff'])
+def fxlayer(im,c,f):   # แสงของท่าโจมตี (ไม่มีเส้นขอบ)
+    w=c['wpn'];d=ImageDraw.Draw(im)
+    if w in('sword','fire','ruler','dagger','rapier') and f in(3,4):
+        R={'sword':20,'fire':21,'ruler':17,'dagger':14,'rapier':20}[w]
+        col={'fire':['fee761','feae34'],'ruler':['fff3b0','fee08b']}.get(w,['ffffff','c0cbdc'])
+        ox,oy=CX+3,FOOT-10
+        for deg in range(-35,105):
+            t=(deg+35)/140;th=(1-t)*(6 if f==3 else 3)
+            if f==4 and deg>50:continue
+            for k in range(int(th*2)+1):
+                r=R-k/2;px(im,ox+math.cos(D(deg))*r,oy-math.sin(D(deg))*r,hx(col[0] if k<th*1.4 else col[1]))
+def frame(c,anim,f):
+    p=c['p'];im=Image.new('RGBA',(CW,CH));bob=0;lean=0
+    if anim=='idle':bob=[0,0,1,1][f]
+    if anim=='walk':bob=[0,-1,-1,0,-1,-1][f]
+    if anim=='attack':lean=[-1,-2,-2,3,3,1][f];bob=[0,0,0,1,1,0][f]
+    robe=c.get('robe');bh=len(c['body']);legh=4 if not robe else 1
+    by=FOOT-legh-bh+bob;x0=CX-6+lean//2
+    hy0=by-len(c['head'])+ (5 if c['head'] is WIZ else 1);hx0=CX-7+lean
+    # หลัง
+    b=c.get('back')
+    if b=='long':
+        for j in range(9):
+            for i in range(1,4 if j<7 else 3): px(im,hx0+i,by-1+j,p['1' if i==1 else '2'])
+    if b=='pack':
+        for j in range(6):
+            for i in range(-2,2): px(im,x0+i+1,by+j,hx('124e89' if i<0 else '0f7fc4'))
+    if b=='quiver':
+        rod(im,x0+1,by+4,D(115),0,9,['733e39','b86f50','733e39']);[px(im,x0-4+i,by-6-(i%2),hx('ffffff')) for i in range(4)]
+    sway=[0,1,2,1,2,1][f] if anim=='walk' else (f>1)*1 if anim=='idle' else 2
+    if b=='scarf':
+        for j in range(7): px(im,x0-j+2,by+(j*sway)//5,p['d']);px(im,x0-j+2,by+1+(j*sway)//5,p['e'])
+    if b in('cape','royal'):
+        col=('a','b') if b=='cape' else ('9e2835','e43b44')
+        for j in range(bh+2):
+            w=2+j//3+(1 if j>4 and sway else 0)
+            for i in range(w+2): px(im,x0+3-i,by+j,(p[col[0]] if i>w-1 else p[col[1]]) if b=='cape' else hx(col[0] if i>w-1 else col[1]))
+    # ขา
+    if not robe:
+        a1,u1,a2,u2=WALK[f] if anim=='walk' else ((-3,0,3,0) if anim=='attack' and f>2 else (-2,0,2,0))
+        for (dx,up,back) in((a1,u1,1),(a2,u2,0)):
+            for j in range(legh):
+                for i in range(3):
+                    cc=p[c['shoe']] if j>=legh-2 else p[c['leg']]
+                    t=(j+1)/legh; px(im,CX-1+round(dx*t)+i,by+bh+j-up*(t>.4) - (bob if anim=='walk' else 0)*(t>.6),cc)
+    # มือ/อาวุธ
+    if anim=='attack':
+        hnd=[(-1,-1),(-3,-3),(-3,-4),(7,0),(7,3),(5,3)][f] if c['wpn'] not in('bow','xbow','staff') else ([(4,-1)]*6)[f]
+        if c['wpn']=='staff':hnd=[(5,0),(4,-3),(4,-4),(7,-3),(8,-2),(6,0)][f]
+    else: hnd=(5,2)
+    HX,HY=CX+hnd[0]+lean//2,by+3+hnd[1]-(1 if anim=='walk' and f%3==1 else 0)
+    if c['wpn'] in('sword','fire','ruler','dagger','rapier') and anim=='attack' and f<3: weapon(im,c,anim,f,HX,HY,0)
+    body=c['body']
+    stamp(im,body,x0,by,p)
+    if robe and anim=='walk':   # ชายเสื้อพลิ้ว + ปลายเท้า
+        s=1 if f in(1,2) else -1 if f in(4,5) else 0
+        px(im,CX+2+s*2,FOOT-1,hx('733e39'));px(im,CX+3+s*2,FOOT-1,hx('733e39'));px(im,CX-3-s,FOOT-1,hx('733e39'))
+    elif robe:
+        for q in(-3,-2,2,3):px(im,CX+q,FOOT-1,hx('733e39'))
+    stamp(im,c['head'],hx0,hy0,p)
+    if c['head'] is GIRL:
+        for i,j,q in((1,1,'4fb7f0'),(2,2,'0f7fc4'),(3,1,'4fb7f0'),(1,3,'0f7fc4'),(3,3,'0f7fc4')):px(im,hx0+i,hy0+j,hx(q))
+    if c.get('plume'):
+        d_,m,l=[hx(q) for q in c['plume']]
+        for i,j,q in((7,-1,m),(6,-1,m),(6,-2,l),(5,-2,m),(7,-2,l),(5,-3,l),(4,-3,m),(6,-3,l),(3,-3,d_),(3,-2,m),(4,-2,m),(2,-2,d_),(2,-1,m),(3,-1,d_),(1,-1,d_),(1,0,d_)):px(im,hx0+i,hy0+j,q)
+    if c['wpn'] and not (c['wpn'] in('sword','fire','ruler','dagger','rapier') and anim=='attack' and f<3): weapon(im,c,anim,f,HX,HY,1)
+    # แขน + มือ
+    sx,sy=CX+2+lean//2,by+2;n=6
+    for i in range(n+1):
+        t=i/n;X,Y=sx+(HX-sx)*t,sy+(HY-sy)*t
+        cc=p['s'] if t>.75 else p[c['arm']]
+        px(im,X,Y,cc);px(im,X,Y+1,p['S'] if t>.75 else p[c['arm'] if c['arm'] in 'sw' else 'a'])
+    if c.get('shield'):
+        sxx=x0-1-(1 if anim=='attack' and f>2 else 0);
+        for j,r in enumerate([".bbb.","bbwbb","bwwwb","bbwbb","abwba",".aba."]):
+            for i,q in enumerate(r):
+                if q!='.':px(im,sxx+i,by+1+j,p[q] if q!='w' else hx('ffffff' if c['wpn']=='sword' else 'feae34'))
+    outline(im)
+    if anim=='attack':fxlayer(im,c,f)
+    return im
+
+# ---------------- มอนสเตอร์ในทุ่ง ----------------
+MW,MH,MX,MF=48,40,24,36
+SLIME=["......cccbbb......","....cccbbbbbbb....","...ccwbbbbbbbbb...","..ccwbbbbbbbbbbb..",".ccwbbbkbbbbkbbb..",".cbbbbbkbbbbkbbbb.",".cbbbbbbbyybbbbbb.","ccbbbbbbbyybbbbbba","cbbbbbbyyyyyybbbba","cbbbbbbyyyyyybbbba","bbbbbbbbbyybbbbbaa","abbbbbbbbyybbbbbaa",".aabbbbbbbbbbbaaa.","...aaaaaaaaaaaa..."]
+BAT=["..b......b..",".bcb....bcb.",".bccb..bccb.",".bbbbbbbbbb.",".bccbbbbbbb.",".bcbyybyybb.",".bbbykbykbb.",".abbbbbbbba.",".abwbbbbwba.","..abwwwwba..","..aabbbbaa..","...aa..aa..."]
+RABBIT=["..ww....ww..",".wpww..wpww.",".wppw..wppw.",".wppw..wppw.",".wwpww.wpww.","..wwwwwwww..",".wwwwwwwwww.",".wwwkwwwkww.",".wwwkwwwkww.",".wpwwwpwwpw.","..wwwwwwww..","..WwwwwwwW..",".WwwqwwqwwW.",".WwwwqqwwwW.",".WwwwqqwwwW.",".WwwqwwqwwW.","..WWwwwwWW.."]
+CRAB=["...kk....kk...","...kk....kk...","....b....b....","..bbccbbbbbb..",".bccbbbbbbbbb.","bccbbbbbbbbbbb","bcbbwbbbbwbbba","bbbbbwbbwbbbba","bbbbbbwwbbbbaa",".abbbwbbwbbaa.","..aabbbbbaaa.."]
+BOAR=["......bbbb.bb.......",".....bbcbcbbbbb.bb..","....bcbcbbcbbbbbbab.","...bbbcbbbbbbbbbbbb.","..bbcbbbbcbbbbbbkbb.",".abbbbcbbbbbbbbbbbpp","aabbbbbbbbbbbbbbbbpP",".aabbbbbbbbbbbbbwppP","..abbbbbbbbbbbbbwwp.","..aaabbbbbbbabbbb...","...aaaaaaaaaaa......"]
+MP={'A':pal(a='265c42',b='3e9e3a',c='8ee04e'),'B':pal(a='3f2a75',b='6a3fae',c='9a6bd1'),'C':pal(p='f6a5b8',q='c24fd0'),
+    'D':pal(a='9e2835',b='e43b2a',c='ff8a5c'),'E':pal(a='4a2c22',b='7a4a30',c='a8693f',p='f0a08a',P='c4705e')}
+def mstamp(im,rows,x,y,p):
+    for j,r in enumerate(rows):
+        for i,c in enumerate(r):
+            if c!='.' and 0<=x+i<MW and 0<=y+j<MH: im.putpixel((x+i,y+j),p[c])
+def mpx(im,x,y,c):
+    x,y=int(round(x)),int(round(y))
+    if 0<=x<MW and 0<=y<MH: im.putpixel((x,y),c)
+def squash(rows,sx,sy):   # ยืด/บีบตัวแบบพิกเซล ยึดฐานไว้
+    h,w=len(rows),len(rows[0]);W,H=max(1,round(w*sx)),max(1,round(h*sy))
+    return [''.join(rows[min(h-1,int((j+.5)*h/H))][min(w-1,int((i+.5)*w/W))] for i in range(W)) for j in range(H)]
+def put(im,rows,dx,up,p): mstamp(im,rows,MX-len(rows[0])//2+dx,MF-len(rows)-up,p)
+def moutline(im):
+    q=im.copy().load()
+    for y in range(MH):
+        for x in range(MW):
+            if q[x,y][3]==0 and any(0<=x+a<MW and 0<=y+b<MH and q[x+a,y+b][3] for a,b in((1,0),(-1,0),(0,1),(0,-1))): im.putpixel((x,y),INK)
+    return im
+def mon(k,anim,f):
+    p=MP[k];im=Image.new('RGBA',(MW,MH));lunge=0;sx=sy=1;up=0
+    if anim=='attack':lunge=[-2,-3,5,2][f]
+    if anim=='hurt':lunge=[-3,-2][f];sx,sy=[(1.12,.86),(1.05,.94)][f]
+    if anim=='death':sx,sy=[(1.1,.8),(1.2,.55),(1.25,.35),(1.2,.2)][f]
+    if k=='A':
+        if anim=='idle':sx,sy=[(1,1),(1.04,.95),(1.08,.9),(1.04,.95)][f]
+        if anim=='walk':sx,sy,up=[(1.14,.78,0),(.9,1.12,2),(.92,1.08,6),(.96,1.02,7),(.92,1.08,3),(1.14,.78,0)][f]
+        if anim=='attack':sx,sy,up=[(1.15,.78,0),(1.2,.7,0),(.92,1.1,5),(1.1,.85,0)][f]
+        put(im,squash(SLIME,sx,sy),lunge,up,p)
+    elif k=='B':
+        fl={'idle':[0,1,2,1],'walk':[0,1,2,2,1,0],'attack':[2,2,0,1],'hurt':[1,2],'death':[2,2,2,2]}[anim][f]
+        up=0 if anim=='death' else 9+[0,1,1,0,0,1][f] - (5 if anim=='attack' and f==2 else 0)
+        rows=squash(BAT,sx,sy);cy=MF-up-len(rows)+max(1,len(rows)//2)
+        for s in(-1,1):   # ปีก 3 จังหวะ: ยกขึ้น / กาง / หุบลง
+            for i in range(11):
+                top={0:-7+abs(i-7)*.9,1:-3+abs(i-6)*.5,2:0+i*.35}[fl];bot={0:3-i*.55,1:4-i*.25+(i%4==3)*-1.5,2:5+i*.4-(i%4==3)*1.5}[fl]
+                if anim=='death':top,bot=0,2
+                for y in range(int(top),int(bot)+1): mpx(im,MX+lunge+s*(5+i)-(s<0),cy+y,p['a'] if i%4==3 or i==10 else p['b'] if y<top+2 else p['a'])
+        put(im,rows,lunge,up,p)
+    elif k=='C':
+        if anim=='idle':sy=[1,1,.95,.95][f]
+        if anim=='walk':sx,sy,up=[(1.08,.88,0),(.95,1.05,3),(.95,1.05,7),(.95,1.05,8),(1,1,4),(1.08,.88,0)][f]
+        if anim=='attack':sx,sy,up=[(1.08,.88,0),(1.12,.8,0),(.95,1.05,5),(1.05,.92,0)][f]
+        put(im,squash(RABBIT,sx,sy),lunge,up,p)
+        if anim!='death':
+            for q in(-4,-3,2,3):mpx(im,MX+lunge+q,MF-1-up,p['W'])
+    elif k=='D':
+        rows=squash(CRAB,sx,sy);leg=0 if anim=='death' else 3;bob={'idle':[0,0,1,1],'walk':[0,1,0,0,1,0]}.get(anim,[0]*4)[f]
+        put(im,rows,lunge,leg-bob if leg else 0,p)
+        if leg:
+            for s in(-1,1):
+                for n in range(3):
+                    st=((f+n)%2)*(1 if anim=='walk' else 0)
+                    for q in range(4):mpx(im,MX+lunge+s*(4+n*2+q*.7)-(s<0),MF-4+q-(st if q==3 else 0),p['a'])
+        cl={'idle':[0,0,1,1],'walk':[0,1,2,2,1,0],'attack':[3,4,-1,0],'hurt':[2,3],'death':[-6,-7,-8,-9]}[anim][f]
+        for s in(-1,1):   # ก้ามใหญ่สองข้าง
+            X,Y=MX+lunge+s*12-(s<0),MF-11-cl+(4 if s>0 and anim=='attack' and f==2 else 0);opn=1 if anim=='attack' and f in(0,1) or anim=='idle' and f==2 else 0
+            for q in range(4):mpx(im,MX+lunge+s*(7+q)-(s<0),MF-7-(cl+4)*q/4,p['a'])
+            for i in range(-3,4):
+                for j in range(-4,4):
+                    if i*i*1.3+j*j<=16 and not(j<-1 and abs(i)<=opn): mpx(im,X+i,Y+j,p['c'] if i*s<-1 and j<0 else p['a'] if j>2 else p['b'])
+    elif k=='E':
+        rows=squash(BOAR,sx,sy);leg=0 if anim=='death' else 4;bob={'idle':[0,0,1,1],'walk':[0,1,1,0,1,1]}.get(anim,[0]*4)[f]
+        if leg:
+            for n,x in enumerate((-7,-4,2,5)):
+                st=[0,2,3,0,-2,-3][(f+n*2)%6] if anim=='walk' else (3 if n>1 else -2) if anim=='attack' and f==2 else 0
+                for q in range(5):
+                    for w in(0,1):mpx(im,MX+lunge+x+w+st*q/4,MF-5+q,p['k'] if q==4 else p['a'])
+        put(im,rows,lunge,(leg-bob if anim=='idle' else leg-1+bob) if leg else 0,p)
+    moutline(im)
+    if anim=='death' and f>1:
+        for y in range(MH):
+            for x in range(MW):
+                if (x+y*2)%(4 if f==2 else 2)==0: im.putpixel((x,y),(0,0,0,0))
+    return im
+
+HERO_ANIMS=[('idle',4),('walk',6),('attack',6)]
+MON_ANIMS=[('idle',4),('walk',6),('attack',4),('hurt',2),('death',4)]
+def atlas(rows,anims,draw,w,h,name):
+    n=sum(c for _,c in anims);im=Image.new('RGBA',(w*n,h*len(rows)))
+    for y,r in enumerate(rows):
+        x=0
+        for a,c in anims:
+            for f in range(c): im.paste(draw(r,a,f),(x*w,y*h));x+=1
+    im.save(os.path.join(OUT,name),optimize=True);print(name,im.size)
+if __name__=='__main__':
+    atlas(list(C),HERO_ANIMS,lambda k,a,f:frame(C[k],a,f),CW,CH,'heroes.png')
+    atlas('ABCDE',MON_ANIMS,mon,MW,MH,'field_mons.png')

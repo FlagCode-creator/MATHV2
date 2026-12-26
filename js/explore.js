@@ -24,7 +24,7 @@ async function enterExplore(){
   checkZone_();
   if(first)await exSay_([
     {mood:"hello",text:"ยินดีต้อนรับสู่โหมดผจญภัย! ตอนนี้เธอเดินสำรวจหมู่บ้านและทุ่งหญ้าได้เองแล้ว"},
-    {mood:"explain",text:"ลากจอยด้านล่างซ้ายเพื่อเดิน กดปุ่ม A เพื่อคุย อ่านป้าย เปิดหีบ หรือฟันมอนสเตอร์ ปุ่ม ✨ คือสกิลคิดเลข ตอบถูกแล้วทำลายเกราะได้ (บนคอม: ลูกศร/WASD เดิน · Space ฟัน/คุย · Z คุย · K สกิล)"},
+    {mood:"explain",text:"ลากจอยด้านล่างซ้ายเพื่อเดิน กดปุ่ม A เพื่อคุย อ่านป้าย เปิดหีบ หรือโจมตีมอนสเตอร์ ปุ่มกลมสีม่วงคือสกิลประจำอาชีพ เลือกความยากแล้วตอบโจทย์ ยิ่งยากยิ่งแรง และทำลายเกราะได้ (บนคอม: ลูกศร/WASD เดิน · Space ฟัน/คุย · Z คุย · K สกิล)"},
     {mood:"remind",text:"ครูรออยู่ที่ลานน้ำพุกลางหมู่บ้าน มาคุยกับครูก่อนนะ แล้วครูจะบอกภารกิจแรกให้"}
   ]);
 }
@@ -86,7 +86,7 @@ function loadMap_(mapId,x,y,dir){
     if(tx===X.p.x&&ty===X.p.y){X.p.fx=e.px;X.p.fy=e.py}}
   if(m.zones)m.zones.forEach(z=>z.monsters.forEach(([mx,my],i)=>{
     X.mons.push({id:z.id+i,stage:z.stage,x:mx,y:my,fx:mx,fy:my,t:1,zone:z,next:performance.now()+rng(600,2000),
-      tiny:i%2?"blood":"demon",hue:(ZONE_MON[z.stage]||{}).hue||0});
+      tiny:"fm"+z.stage});
   }));
   buildBase_();
   persist();
@@ -573,7 +573,7 @@ function objective_(){
     if(e.open[z.gate])continue;
     const k=e.kills[z.stage],a=(e.armorKills||{})[z.stage]||0;
     if(k<QUEST_KILLS)return `${ZONE_NAMES[z.id]}: ปราบ${zoneMonName_(z.stage)} ${k}/${QUEST_KILLS}`+(gateNeedsArmor_(z.stage)?` · มอนเกราะ ${Math.min(a,1)}/1`:"");
-    if(!gateReady_(z.stage,k,a,QUEST_KILLS))return `${ZONE_NAMES[z.id]}: ปราบมอนเกราะ 0/1 (ใช้สกิล ✨ ทำลายเกราะก่อน)`;
+    if(!gateReady_(z.stage,k,a,QUEST_KILLS))return `${ZONE_NAMES[z.id]}: ปราบมอนเกราะ 0/1 (ใช้สกิลปุ่มสีม่วงทำลายเกราะก่อน)`;
     return {gA:"ไขประตูหิน — หาเลขบนแผ่นหิน 3 แผ่นในทุ่งบวกแล้วบวกกัน",bridge:"ซ่อมสะพาน — คุยกับลุงช่างไม้ริมแม่น้ำ",
             gC:e.key?"ใช้กุญแจเปิดประตูทางตะวันออกของทุ่งคูณ":"เปิดหีบรหัสในทุ่งคูณ (ถามลุงชาวสวน)",gD:"ไขประตูแบ่งเหรียญทางตะวันออกของทุ่งหาร",
             gE:"ไขรหัสประตูลานบอส — ดูห้องหินโบราณในทุ่งผสม"}[z.gate];
@@ -790,9 +790,9 @@ async function tryGate_(gid){
   const carpenter=X.npcs.find(n=>n.id==="carpenter");
   const ak=(e.armorKills||{})[zone.stage]||0;
   if(k>=QUEST_KILLS&&!gateReady_(zone.stage,k,ak,QUEST_KILLS))
-    return exSay_([{mood:"remind",text:`เกือบแล้ว! ต้องปราบมอนเกราะใน${ZONE_NAMES[zone.id]}อย่างน้อย 1 ตัวด้วย — ฟันไม่เข้าใช่ไหม? กดสกิล ✨ แล้วตอบโจทย์ให้ถูกเพื่อทำลายเกราะ`}]);
+    return exSay_([{mood:"remind",text:`เกือบแล้ว! ต้องปราบมอนเกราะใน${ZONE_NAMES[zone.id]}อย่างน้อย 1 ตัวด้วย — โจมตีไม่เข้าใช่ไหม? กดปุ่มสกิลสีม่วงแล้วตอบโจทย์ให้ถูกเพื่อทำลายเกราะ`}]);
   if(k<QUEST_KILLS){
-    const who=gid==="bridge"&&carpenter?say(carpenter,`ปีศาจลบขโมยไม้ไปหมดเลย! ช่วยปราบ${zoneMonName_(zone.stage)}ให้ได้ ${QUEST_KILLS} ตัวก่อน (ตอนนี้ ${k}/${QUEST_KILLS})`)
+    const who=gid==="bridge"&&carpenter?say(carpenter,`ค้างคาวลบขโมยไม้ไปหมดเลย! ช่วยปราบ${zoneMonName_(zone.stage)}ให้ได้ ${QUEST_KILLS} ตัวก่อน (ตอนนี้ ${k}/${QUEST_KILLS})`)
       :{mood:"remind",text:`ประตูนี้ถูกผนึกไว้ ต้องปราบ${zoneMonName_(zone.stage)}ใน${ZONE_NAMES[zone.id]}ให้ครบ ${QUEST_KILLS} ตัวก่อน (ตอนนี้ ${k}/${QUEST_KILLS})`};
     return exSay_([who]);
   }

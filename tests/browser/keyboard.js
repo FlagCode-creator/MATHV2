@@ -12,8 +12,9 @@
   enterExplore(); await sleep(800); await skipDlg();
   loadMap_("field", 8, 12, "right"); X.busy = false; X.mons = []; X.skillReadyAt = 0; X.nextAmbushAt = Infinity; T = performance.now(); step(1);
   const m = spawnTestMon_(1); m.fx = X.p.fx + 2; m.fy = X.p.fy; m.pauseUntil = 1e15; X.invulnUntil = 1e15;
-  let lastQ = null; const mq = makeQuestion; window.makeQuestion = function () { lastQ = mq.apply(this, arguments); return lastQ; };
+  let lastQ = null; const pick = pickForLevel_; window.pickForLevel_ = function () { lastQ = pick.apply(this, arguments); return lastQ; };
   key("keydown", "KeyK", "า"); key("keyup", "KeyK", "า"); await sleep(100);
+  const levelOpen = !!$("ex-level"); key("keydown", "Digit2", "/"); await sleep(100);   // เลือกระดับกลาง
   const skillOpen = !$("puzzle-modal").classList.contains("hidden");
   let answered = false;
   if (skillOpen) {
@@ -21,12 +22,12 @@
     key("keydown", "Enter", "Enter"); await sleep(400);
     answered = $("puzzle-modal").classList.contains("hidden") && X.skillStreak >= 1;
   }
-  window.makeQuestion = mq;
+  window.pickForLevel_ = pick;
   // เดินด้วย D ในโหมดภาษาไทย
   const x0 = X.p.fx; key("keydown", "KeyD", "ก"); T = performance.now(); step(20); key("keyup", "KeyD", "ก"); const walked = X.p.fx > x0 + 0.5;
   // กดฟันค้าง แล้วมีบทสนทนาแทรก
   X.mons = []; X.attackHeld = true; const p = exSay_([{ mood: "happy", text: "ทดสอบ" }]); await sleep(50); await skipDlg(); await p;
   const notStuck = !X.attackHeld;
-  const result = { skillOpen, answered, walked, notStuck, pass: skillOpen && answered && walked && notStuck };
+  const result = { levelOpen, skillOpen, answered, walked, notStuck, pass: levelOpen && skillOpen && answered && walked && notStuck };
   console.log("keyboard", JSON.stringify(result)); return result;
 })();

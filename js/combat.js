@@ -23,7 +23,10 @@ function resumeTimers_(d,since){
   const S=X.busySnap||{},shift=(v,old)=>v===old&&Number.isFinite(v)&&v>since?v+d:v;
   X.invulnUntil=shift(X.invulnUntil,S.inv);X.powerUntil=shift(X.powerUntil,S.pow);X.nextAmbushAt=shift(X.nextAmbushAt,S.amb);
   X.mons.forEach(m=>{if(S.pause&&S.pause.has(m))m.pauseUntil=shift(m.pauseUntil,S.pause.get(m))});
-  (X.coins||[]).forEach(c=>c.t0+=d);(X.respawns||[]).forEach(r=>r.at+=d);
+  // ของที่เพิ่งสร้างตอนปิดหน้าต่าง (เช่น เหรียญจากมอนที่ตายเพราะสกิล) มีเวลาใหม่อยู่แล้ว ไม่ต้องเลื่อน
+  (X.coins||[]).forEach(c=>{if(c.t0<=since)c.t0+=d});(X.respawns||[]).forEach(r=>{if(r.at-RESPAWN_MS<=since)r.at+=d});
+  (X.later||[]).forEach(q=>{if(q.made<=since)q.at+=d});
+  X.mons.forEach(m=>{["frozenUntil","burnUntil"].forEach(k=>{if(m[k]>since&&m.statusAt<=since)m[k]+=d})});
 }
 const monBlocker_=m=>(x,y)=>blocked_(x,y)||!!npcAt_(x,y)||!inZone_(m.zone,x,y);
 
@@ -39,11 +42,12 @@ function updateCombat_(now,dt){
   const sec=Math.min(dt||16,50)/1000,[ppx,ppy]=footPx_(X.p.fx,X.p.fy);
   X.mons.forEach(m=>{if(!m.dead)updateMon_(m,now,sec,ppx,ppy)});
   if(X.attackHeld)swing_(now);
-  resolveSwing_(now);
+  resolveSwing_(now);updateShots_(now,sec);updateLater_(now);
   updateCoins_(now,sec);updateRespawns_(now);updateAmbush_(now);
   combatContact_(now);
 }
 function updateMon_(m,now,sec,ppx,ppy){
+  if(m.frozenUntil>now){m.anim="idle";m.kx=m.ky=0;return}   // โดนแช่แข็ง
   const blk=monBlocker_(m);
   if(m.kx||m.ky){   // กระเด็นจากการโดนตี/ชน
     [m.fx,m.fy]=moveBox_(m.fx,m.fy,m.kx*sec,m.ky*sec,MON_W,MON_H,blk);
@@ -93,7 +97,7 @@ function combatContact_(now){
     if(!touch)X.bossArmed=true;else if(X.bossArmed){X.bossArmed=false;startBossBattle_();return}
   }
   if(!canBeHit_(now,X.invulnUntil))return;
-  const m=X.mons.find(m=>{if(m.dead)return false;const [mx,my]=footPx_(m.fx,m.fy);return boxesOverlap_(px,py,FOOT_W,FOOT_H,mx,my,MON_W,MON_H)});
+  const m=X.mons.find(m=>{if(m.dead||m.frozenUntil>now)return false;const [mx,my]=footPx_(m.fx,m.fy);return boxesOverlap_(px,py,FOOT_W,FOOT_H,mx,my,MON_W,MON_H)});
   if(!m)return;
   const atk=monsterStats(m.stage).atk*(m.night?1.2:1);
   m.pauseUntil=now+MON_PAUSE_MS;
@@ -128,7 +132,7 @@ function playerDownOnMap_(){
 /* ---- ตัวเลขลอยบนแผนที่ (พิกัดโลก) ---- */
 function floatText2_(text,wx,wy,color,now){(X.floats=X.floats||[]).push({text,wx,wy,color,t0:now})}
 function drawCombatOverlay_(c,camX,camY,now){
-  drawCombatMarks_(c,camX,camY,now);drawCanvasFx_(c,camX,camY,now);
+  drawCombatMarks_(c,camX,camY,now);drawMoves_(c,camX,camY,now);drawCanvasFx_(c,camX,camY,now);
   if(!X.floats||!X.floats.length)return;
   c.save();c.font="bold 8px sans-serif";c.textAlign="center";c.textBaseline="middle";
   X.floats=X.floats.filter(f=>{
@@ -144,44 +148,46 @@ function drawCombatOverlay_(c,camX,camY,now){
 function spawnTestMon_(tier){
   const z=(X.m.zones||[]).find(z=>inZone_(z,X.p.x,X.p.y));if(!z)return "ต้องยืนอยู่ในทุ่ง";
   const [vx,vy]=DIRS[X.p.dir]||[1,0],x=clamp(X.p.x+vx*3,z.x0,z.x1),y=clamp(X.p.y+vy*3,z.y0,z.y1);
-  const m=initMon_({id:"test"+Date.now(),stage:z.stage,x,y,zone:z,tiny:tier%2?"demon":"blood",hue:(ZONE_MON[z.stage]||{}).hue||0},0);
+  const m=initMon_({id:"test"+Date.now(),stage:z.stage,x,y,zone:z,tiny:"fm"+z.stage},0);
   m.tier=tier;m.armor=m.armorMax=armorFor_(tier,0);m.hp=m.maxHp=monHp_(tier,effAtk());
   X.mons.push(m);return m;
 }
 
 /* ====================================================================== */
-/* ฟันดาบ · เกราะ · ตาย · เหรียญ · เกิดใหม่                                    */
+/* โจมตีปกติ · เกราะ · ตาย · เหรียญ · เกิดใหม่                                    */
 /* ====================================================================== */
 const COIN_PULL_TILES=2.5;   // เหรียญดูดเข้าหาผู้เล่นในระยะนี้ (ช่อง)
-const SWING_MS=330,SWING_REPEAT_MS=380,SWING_HIT_MS=165,RESPAWN_MS=25000;   // ดาบลงที่เฟรมที่ 4 จาก 6 (55 ms/เฟรม)
+const RESPAWN_MS=25000;
 // ปุ่ม A / Space / J: มีคน/ของให้คุยตรงหน้า → คุย · ไม่มี → ฟัน
 function actionButton_(){if(!X||X.busy)return;if(interact_())return;swing_(performance.now())}
 function swing_(now){
   if(!X||X.busy)return;
   const p=X.p;if(now<(p.nextSwing||0))return;
-  p.swingUntil=now+SWING_MS;p.swingAt=now;p.nextSwing=now+SWING_REPEAT_MS;
+  const a=heroKit_(heroKey(save.avatar)).attack;
+  p.swingUntil=now+a.every;p.swingAt=now;p.nextSwing=now+a.every;
   // ท่าฟันในภาพเหวี่ยงไปทางที่หัน (ซ้าย/ขวา) เท่านั้น → ดาบโดนตามที่เห็น และโดนตอนดาบลงจริง ไม่ใช่ตอนกดปุ่ม
-  p.pendingHit={at:now+SWING_HIT_MS,face:p._face||(p.dir==="left"?"left":"right")};
+  p.pendingHit={at:now+a.hitAt,face:p._face||(p.dir==="left"?"left":"right")};
 }
 function resolveSwing_(now){
   const p=X.p,h=p.pendingHit;if(!h||now<h.at)return;
   p.pendingHit=null;
-  const [ox,oy]=footPx_(p.fx,p.fy),dmg=swordDmg_(effAtk())*(X.powerUntil>now?2:1);
-  X.mons.slice().forEach(m=>{if(m.dead)return;const [mx,my]=footPx_(m.fx,m.fy);if(swordHits_(ox,oy,h.face,mx,my,m.tier===3?1.3:1))hitMon_(m,dmg,p.fx,p.fy,now,false)});
+  const kit=heroKit_(heroKey(save.avatar)),[ox,oy]=footPx_(p.fx,p.fy),dmg=attackDmg_(kit,effAtk())*(X.powerUntil>now?2:1);
+  if(kit.attack.type==="shot"){shootAttack_(kit.attack,ox,oy,h.face,dmg);return}
+  X.mons.slice().forEach(m=>{if(m.dead)return;const [mx,my]=footPx_(m.fx,m.fy);const [bw,bh]=monBody_(m);if(meleeHits_(kit.attack.box,ox,oy,h.face,mx,my,bw,bh))hitMon_(m,dmg,p.fx,p.fy,now,0)});
 }
-// คืน true ถ้ามอนตาย
-function hitMon_(m,dmg,fromFx,fromFy,now,breaksArmor){
+// layers = จำนวนชั้นเกราะที่ท่านี้ทำลายได้ (0 = โจมตีปกติ ตีเกราะไม่เข้า) · คืน true ถ้ามอนตาย
+function hitMon_(m,dmg,fromFx,fromFy,now,layers){
   if(m.dead)return false;
-  const [mx,my]=footPx_(m.fx,m.fy),sc=m.tier===3?1.3:1;
-  if(m.armor>0&&!breaksArmor){   // มีเกราะ → ฟันไม่เข้า
-    floatText2_("ฟันไม่เข้า!",mx,my-28*sc,"#cbd5e1",now);canvasFx_("hurt",mx,my-10,0.5);SFX.block&&SFX.block();
+  const [mx,my]=footPx_(m.fx,m.fy),top=my-monBody_(m)[1]-10;
+  if(m.armor>0&&!layers){
+    floatText2_("เกราะแข็ง! ใช้สกิล",mx,top,"#cbd5e1",now);canvasFx_("hurt",mx,my-10,0.5);SFX.block&&SFX.block();
     return false;
   }
-  if(breaksArmor&&m.armor>0){m.armor--;floatText2_(m.armor?"เกราะแตก! (เหลือ 1)":"เกราะแตก!",mx,my-36*sc,"#7dd3fc",now)}
+  if(m.armor>0){m.armor=Math.max(0,m.armor-layers);floatText2_(m.armor?`เกราะแตก! (เหลือ ${m.armor})`:"เกราะแตก!",mx,top-8,"#7dd3fc",now)}
   m.hp=Math.max(0,m.hp-dmg);m.flashUntil=now+140;m.anim="hurt";m.animAt=now;m.animUntil=now+400;
   const dx=m.fx-fromFx,dy=m.fy-fromFy,len=Math.hypot(dx,dy)||1;m.kx=dx/len*7;m.ky=dy/len*7;
   m.pauseUntil=Math.max(m.pauseUntil,now+300);if(m.state==="wander")m.state="chase";
-  floatText2_("-"+dmg,mx,my-28*sc,"#fde047",now);canvasFx_("hit",mx,my-10,0.35);SFX.hit&&SFX.hit();
+  floatText2_("-"+dmg,mx,top,"#fde047",now);canvasFx_("hit",mx,my-10,0.35);SFX.hit&&SFX.hit();
   if(m.hp<=0){killMon_(m,now);return true}
   return false;
 }
@@ -256,7 +262,7 @@ function drawCanvasFx_(c,camX,camY,now){
 function drawCombatMarks_(c,camX,camY,now){
   X.mons.forEach(m=>{
     if(m.dead||(m.armor<=0&&m.hp>=m.maxHp))return;
-    const [mx,my]=footPx_(m.fx,m.fy),sc=m.tier===3?1.3:1,x=Math.round(mx-8-camX),y=Math.round(my-26*sc-camY);
+    const [mx,my]=footPx_(m.fx,m.fy),x=Math.round(mx-8-camX),y=Math.round(my-monBody_(m)[1]-8-camY);
     c.fillStyle="#181425";c.fillRect(x-1,y-1,18,4);c.fillStyle="#3a0f17";c.fillRect(x,y,16,2);c.fillStyle="#e43b44";c.fillRect(x,y,Math.round(16*m.hp/m.maxHp),2);
     for(let i=0;i<m.armor;i++){const ax=x+17+i*6,ay=y-3;   // โล่เล็ก ๆ = เกราะ 1 ชั้น
       c.fillStyle="#181425";c.fillRect(ax-1,ay-1,7,8);c.fillStyle="#8b9bb4";c.fillRect(ax,ay,5,5);c.fillRect(ax+1,ay+5,3,1);c.fillStyle="#c0cbdc";c.fillRect(ax+1,ay+1,1,3)}
@@ -265,43 +271,15 @@ function drawCombatMarks_(c,camX,camY,now){
     c.fillStyle="#7a4a10";c.fillRect(x-2,y-2,5,5);c.fillStyle="#feae34";c.fillRect(x-2,y-1,5,3);c.fillRect(x-1,y-2,3,5);c.fillStyle="#fee761";c.fillRect(x-1,y-1,1,2)});
 }
 
-/* ====================================================================== */
-/* สกิลคิดเลข ✨: ตอบถูก = ท่าไม้ตาย 5 เท่า + ทำลายเกราะ 1 ชั้น (วงรอบตัว 3 ช่อง)   */
-/* ====================================================================== */
-const SKILL_RANGE=4,SKILL_BLAST=3,SKILL_CD_OK=2000,SKILL_CD_BAD=5000;
-function nearestMon_(rangeTiles){
-  const [px,py]=footPx_(X.p.fx,X.p.fy);let best=null,bd=rangeTiles*TS;
-  X.mons.forEach(m=>{if(m.dead)return;const [mx,my]=footPx_(m.fx,m.fy),d=Math.hypot(mx-px,my-py);if(d<=bd){bd=d;best=m}});
-  return best;
-}
-async function useSkill_(){
-  if(!X||X.busy)return;
-  const now=performance.now();if(now<(X.skillReadyAt||0))return;
-  const target=nearestMon_(SKILL_RANGE);
-  if(!target){toast("✨ ไม่มีมอนสเตอร์อยู่ใกล้ ๆ");return}
-  const stage=target.stage,sub=questionSubFor_(target.tier,save.explore.kills[stage]||0),q=makeQuestion({id:stage},sub);
-  const res=await askTimed_({title:"✨ สกิลคิดเลข",text:q.text,answer:q.answer,options:q.options,seconds:15+bonusTime(),portrait:heroImg(save.avatar,72)});
-  if(!X)return;
-  const t=performance.now();
-  if(res.ok){save.stats.correct++;skillBlast_(t)}
-  else{save.stats.wrong++;X.skillStreak=0;X.skillReadyAt=t+SKILL_CD_BAD;X.skillCdMs=SKILL_CD_BAD}
-  persist();
-}
-function skillBlast_(now){
-  const [px,py]=footPx_(X.p.fx,X.p.fy),dmg=skillDmg_(effAtk(),X.skillStreak||0);
-  X.skillStreak=(X.skillStreak||0)+1;X.skillReadyAt=now+SKILL_CD_OK;X.skillCdMs=SKILL_CD_OK;
-  canvasFx_(HERO_FX[heroKey(save.avatar)]||"slash",px,py-8,0.9);canvasFx_("crit",px,py-8,0.55);
-  (SFX.crit||SFX.hit)();
-  floatText2_(X.skillStreak>1?`✨ คอมโบสกิล ×${X.skillStreak}`:"✨ สกิลคิดเลข!",px,py-40,"#c4b5fd",now);
-  X.mons.slice().forEach(m=>{if(m.dead)return;const [mx,my]=footPx_(m.fx,m.fy);if(Math.hypot(mx-px,my-py)<=SKILL_BLAST*TS)hitMon_(m,dmg,X.p.fx,X.p.fy,now,true)});
-}
 // ปุ่ม ✨: วงคูลดาวน์ · จางเมื่อไม่มีเป้าหมาย · ซ่อนเมื่อไม่ได้อยู่ในทุ่ง
 function updateSkillButton_(now){
   const b=$("ex-skill");if(!b||!X)return;
   const field=!!(X.m.zones&&X.m.zones.length);b.classList.toggle("hidden",!field);if(!field)return;
   const left=Math.max(0,(X.skillReadyAt||0)-now);
   b.style.setProperty("--cd",left>0?Math.min(1,left/(X.skillCdMs||left)).toFixed(3):"0");
-  b.classList.toggle("disabled",left>0||!nearestMon_(SKILL_RANGE));
+  const s=heroKit_(heroKey(save.avatar)).skill;
+  b.classList.toggle("disabled",left>0||!nearestMon_(s.range));
+  if(b.dataset.icon!==s.icon){b.dataset.icon=s.icon;b.innerHTML=`<span>${s.icon}</span><span class="cd"></span>`;b.setAttribute("aria-label","สกิล "+s.name)}
 }
 
 /* ====================================================================== */
@@ -327,7 +305,7 @@ async function ambush_(){
   save.stats.correct++;
   const r=pickAmbushReward_(Math.random());
   if(r==="heal"){const max=effMaxHp(),h=Math.round(max*0.2);e.hp=Math.min(max,e.hp+h);canvasFx_("heal",px,py-10,0.6);floatText2_("+"+h+" HP",px,py-34,"#86efac",now);toast(`⚡ ตอบถูก! ฟื้น HP +${h}`)}
-  else if(r==="power"){X.powerUntil=now+POWER_MS;canvasFx_("crit",px,py-10,0.5);toast("⚡ ตอบถูก! พลังคณิต: ดาบแรง ×2 นาน 15 วินาที")}
+  else if(r==="power"){X.powerUntil=now+POWER_MS;canvasFx_("crit",px,py-10,0.5);toast("⚡ ตอบถูก! พลังคณิต: โจมตีแรง ×2 นาน 15 วินาที")}
   else{const g=10+Math.floor(Math.random()*11);save.gold+=g;SFX.coin&&SFX.coin();toast(`⚡ ตอบถูก! ได้ 🪙 ${g}`)}
   updateExHud_();persist();
 }
