@@ -58,7 +58,7 @@ function critterEnts_(ents,c,camX,camY,now,dt){
     if(a.tx!==null){
       const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);
       if(d<1.5){a.tx=null}
-      else{const nx=a.x+dx/d*K.speed*sec,ny=a.y+dy/d*K.speed*sec;
+      else{const sp=critterSpeed_(a,K),nx=a.x+dx/d*sp*sec,ny=a.y+dy/d*sp*sec;
         if(blocked_(Math.floor(nx/TS),Math.floor((ny-2)/TS))){a.tx=null}else{a.x=nx;a.y=ny}
         a.dir=Math.abs(dx)>=Math.abs(dy)*0.8?(dx<0?"left":"right"):(dy<0?"up":"down");
         if(!K.rows[a.dir])a.dir=dx<0?"left":"right";}

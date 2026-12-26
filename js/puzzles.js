@@ -10,8 +10,8 @@ const puzOn_=z=>(save.explore.kills[z]||0)>=QUEST_KILLS&&!sealed_(z);
 function objsInit_(){
   X.objs=X.mapId==="forest"?FOREST_OBJS.slice():[];
   if(typeof secretObjs_==="function")X.objs.push(...secretObjs_(X.mapId));
-  X.objAt={};X.solid={};
-  X.objs.forEach(o=>{for(let i=0;i<(o.w||1);i++){X.objAt[(o.x+i)+","+o.y]=o;if(o.solid)X.solid[(o.x+i)+","+o.y]=true}});
+  X.objAt={};X.solid={};X.passages=null;
+  X.objs.forEach(o=>{for(let i=0;i<(o.w||1);i++){X.objAt[(o.x+i)+","+o.y]=o;if(o.solid||OBJ_KINDS[o.k].solid&&OBJ_KINDS[o.k].solid(o))X.solid[(o.x+i)+","+o.y]=true}});
 }
 function objsUse_(tx,ty){const o=X.objAt&&X.objAt[tx+","+ty],k=o&&OBJ_KINDS[o.k];return k&&k.use?k.use(o):NO_HIT}
 function objsStep_(x,y){
@@ -21,6 +21,7 @@ function objsStep_(x,y){
 }
 function objsDraw_(ents,c,camX,camY,now,vw,vh){
   X.tags=[];
+  if(typeof secretsFrame_==="function")secretsFrame_(ents,c,camX,camY,now);
   (X.objs||[]).forEach(o=>{
     const k=OBJ_KINDS[o.k],x=(o.x+(o.w||1)/2)*TS-camX,y=(o.y+1)*TS-camY;
     if(!k||!k.draw||x<-40||y<-10||x>vw+40||y>vh+50)return;

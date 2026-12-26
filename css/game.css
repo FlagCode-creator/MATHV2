@@ -569,3 +569,10 @@ img.ico{width:1.3em;height:1.3em;vertical-align:-.3em;image-rendering:pixelated;
 .lv-row button.last{background:color-mix(in srgb,var(--lc) 25%,#0e1433)}
 .lv-row button:active{transform:translateY(2px)}
 .lv-no{margin-top:10px;background:none;border:0;color:#c8d4ff;padding:8px 20px;font-size:.9rem;text-decoration:underline}
+/* ---- สมุดของลับ · ฉายา · จอเกมเก่า ---- */
+.ex-title{display:block;font-size:.62rem;font-weight:600;color:var(--gold);line-height:1.1}
+.sec-box{background:rgba(255,255,255,.05);border-radius:6px;padding:8px 10px;margin-bottom:8px;text-align:left}.sec-box>small{opacity:.75}
+.sec-row{display:grid;grid-template-columns:86px 1fr auto;gap:8px;align-items:center;margin:4px 0;font-size:.88rem}
+.sec-grid{grid-template-columns:repeat(3,1fr)}.sec-grid .outfit-btn{white-space:normal}.sec-grid .outfit-btn:disabled{opacity:.45}
+.sec-egg{font-size:.88rem;margin-top:3px}.sec-egg small{opacity:.75}.sec-egg span{opacity:.5}
+#ex-canvas.retro{filter:grayscale(1) contrast(1.1) sepia(1) hue-rotate(38deg) saturate(2.4) brightness(.9)}

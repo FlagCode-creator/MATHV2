@@ -111,7 +111,7 @@ function hurtPlayer_(amount,fromFx,fromFy,now){
   [p.fx,p.fy]=moveBox_(p.fx,p.fy,dx/len*0.6,dy/len*0.6,FOOT_W,FOOT_H,playerBlocked_);
   [p.x,p.y]=footTile_(p.fx,p.fy);
   SFX.hurt();
-  const [fx,fy]=footPx_(p.fx,p.fy);floatText2_("-"+amount,fx,fy-30,"#ff6b6b",now);
+  const [fx,fy]=footPx_(p.fx,p.fy);if(amount)floatText2_("-"+amount,fx,fy-30,"#ff6b6b",now);
   updateExHud_();persist();
   if(e.hp<=0)playerDownOnMap_();
 }
@@ -172,6 +172,7 @@ function resolveSwing_(now){
   const p=X.p,h=p.pendingHit;if(!h||now<h.at)return;
   p.pendingHit=null;
   const kit=heroKit_(heroKey(save.avatar)),[ox,oy]=footPx_(p.fx,p.fy),dmg=attackDmg_(kit,effAtk())*(X.powerUntil>now?2:1);
+  swingObjs_(kit.attack.box,ox,oy,h.face,now);
   if(kit.attack.type==="shot"){shootAttack_(kit.attack,ox,oy,h.face,dmg);return}
   X.mons.slice().forEach(m=>{if(m.dead)return;const [mx,my]=footPx_(m.fx,m.fy);const [bw,bh]=monBody_(m);if(meleeHits_(kit.attack.box,ox,oy,h.face,mx,my,bw,bh))hitMon_(m,dmg,p.fx,p.fy,now,0)});
 }

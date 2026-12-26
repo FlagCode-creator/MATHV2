@@ -21,6 +21,7 @@ function updateShots_(now,sec){
   const targets=shotTargets_();
   X.shots=X.shots.filter(s=>{
     const d=s.speed*sec;s.x+=s.dx*d;s.y+=s.dy*d;s.left-=d;
+    if(shotObjs_(s,SHOT_R[s.kind]||4,now))return false;
     if(s.left<=0||shotStops_(tileAt_(Math.floor(s.x/TS),Math.floor((s.y+CHEST_DY-1)/TS)))){if(s.left>0)dust_(s.x,s.y+4,2);return false}
     const r=SHOT_R[s.kind]||4;
     for(const m of targets){

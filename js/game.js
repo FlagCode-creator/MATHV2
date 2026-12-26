@@ -713,7 +713,7 @@ function openHero(from){
   const s=save.stats,total=s.correct+s.wrong;
   $("hero-avatar").innerHTML=pickerHeroImg_(save.avatar,84,save.outfit);
   $("hero-name").textContent=save.name;
-  $("hero-title").textContent=`Lv.${save.level} · ${heroTitle(save.level)}`;
+  $("hero-title").textContent=`Lv.${save.level} · ${heroTitle(save.level)}${save.explore&&save.explore.secrets&&secretTitle_(seedCount_(save.explore.secrets.seeds))?" · 🌟 "+secretTitle_(seedCount_(save.explore.secrets.seeds)):""}`;
   $("hero-account").textContent=save.studentId?`บัญชีนักเรียน: ${save.studentId}`:"ผู้เยี่ยมชม (เซฟอยู่ในเครื่องนี้เท่านั้น)";
   const cell=(l,v)=>`<div><small>${l}</small><b>${v}</b></div>`;
   $("hero-stats").innerHTML=[

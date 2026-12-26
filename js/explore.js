@@ -371,7 +371,7 @@ function drawExplore_(now){
     const bx=l.x*TS+1-camX,by=l.y*TS-9-camY;
     c.fillStyle="#4a2c18";c.fillRect(bx,by,14,10);c.fillStyle="#b87a48";c.fillRect(bx+1,by+1,12,8);c.fillStyle="#d49a60";c.fillRect(bx+1,by+1,12,1);
     c.font="7px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(l.icon,bx+7,by+5.5)}}));
-  X.npcs.forEach(n=>ents.push({y:n.fy,draw:()=>{drawChar_(c,n.sprite,n.dir||"down",n.t<1?(n.step%2?1:2):0,n.fx,n.fy,camX,camY,n,now);grassOver_(c,n.fx,n.fy,camX,camY,now)}}));
+  X.npcs.forEach(n=>ents.push({y:n.fy,draw:()=>{const q=n.dance&&danceStep_(now);drawChar_(c,n.sprite,q?q.dir:n.dir||"down",n.t<1?(n.step%2?1:2):0,n.fx+(q?q.lean:0),n.fy-(q?q.hop:0),camX,camY,n,now);grassOver_(c,n.fx,n.fy,camX,camY,now)}}));
   X.mons.forEach(m=>ents.push({y:m.fy,draw:()=>{
     if(m.night||m.tiny){drawTinyMon_(c,m,camX,camY,now);return}
     const art=customSpriteInfo(MONSTERS[m.stage].sprite);
@@ -574,7 +574,7 @@ function updateExHud_(){
   if(!save||!save.explore)return;
   const e=save.explore,max=effMaxHp();e.hp=Math.min(e.hp,max);
   $("ex-avatar").innerHTML=heroImg(save.avatar,36);
-  $("ex-name").textContent=`${save.name} Lv.${save.level}`;
+  const tt=secretTitle_(seedCount_(e.secrets.seeds));$("ex-name").innerHTML=`${esc(save.name)} Lv.${save.level}${tt?`<small class="ex-title">${tt}</small>`:""}`;
   $("ex-hp").style.width=clamp(e.hp/max*100,0,100)+"%";
   $("ex-hp").parentElement.classList.toggle("low",e.hp/max<=0.3);
   $("ex-hp-text").textContent=`HP ${e.hp}/${max}`;
@@ -626,9 +626,9 @@ function openExMenu(){
       <small>${questChips_()}</small></div>
     <div class="ex-menu-items">${ITEM_ORDER.map(k=>`<span class="chip">${ITEMS[k].icon} ${save.items[k]||0}</span>`).join("")}${e.key?`<span class="chip">🗝️ กุญแจ</span>`:""}</div>
     ${(save.items.potion||0)>0&&e.hp<effMaxHp()?`<button type="button" class="btn btn-lime btn-block" onclick="usePotionOnMap_()">🧪 ใช้ยาฟื้นพลัง (เหลือ ${save.items.potion}) · HP ${e.hp}/${effMaxHp()}</button>`:""}
-    <div class="ex-menu-row"><button type="button" class="btn btn-ghost" onclick="openDaily_()">📜 ภารกิจรายวัน</button><button type="button" class="btn btn-ghost" onclick="openBook_()">📖 สมุดมอนสเตอร์</button></div>
+    <div class="ex-menu-row"><button type="button" class="btn btn-ghost" onclick="openDaily_()">📜 ภารกิจรายวัน</button><button type="button" class="btn btn-ghost" onclick="openBook_()">📖 สมุดมอนสเตอร์</button>
+      <button type="button" class="btn btn-ghost" onclick="openSecrets_()">🌟 สมุดของลับ</button><button type="button" class="btn btn-ghost" onclick="closeExMenu();stopExplore_();openHero('explore')">🧙 ตัวละคร</button></div>
     <button type="button" class="btn btn-lime btn-block" onclick="closeExMenu();stopExplore_();openSkills('explore')">🌳 ต้นไม้ทักษะ${pts?` (มีแต้ม ${pts})`:""}</button>
-    <button type="button" class="btn btn-ghost btn-block" onclick="closeExMenu();stopExplore_();openHero('explore')">🧙 ตัวละคร</button>
     <button type="button" class="btn btn-ghost btn-block" onclick="exitExploreToMap()">🗺️ ออกไปแผนที่โลก</button>
     <button type="button" class="btn btn-gold btn-block" onclick="closeExMenu()">▶ เล่นต่อ</button>`;
   $("ex-menu").classList.remove("hidden");
@@ -813,6 +813,8 @@ async function talkNpc_(npc){
     "วัวของลุงชาวสวนกินหญ้าวันละ 12 กิโล ลองคิดดูสิว่าอาทิตย์หนึ่งกินกี่กิโล",
     "ระวังนะ ได้ยินว่ากลางคืนมีปีศาจออกมาเดินในทุ่ง!",
     "เดินไปตามถนนทางตะวันออก จะเจอทุ่งหญ้าจำนวน"]))]);
+  const hint=npc.id==="kid"?seedHint_():"";
+  if(hint)return exSay_([say(npc,"หนูเห็นอะไรแวววาวด้วยแหละ! "+hint,"happy")]);
   if(npc.id==="kid")return exSay_([say(npc,pickOne([
     "รู้ไหม ถ้าตอบเร็ว ๆ ตอนแถบเวลายังเป็นสีทอง จะตีคริติคอลแรงขึ้นครึ่งหนึ่งเลยนะ!",
     "ตอบถูกติดกันหลาย ๆ ข้อ คอมโบจะทำให้ตีแรงขึ้นเรื่อย ๆ",
@@ -875,6 +877,7 @@ async function openChest_(ch){
     ok=await askNumber({title:"🧰 หีบรหัส",text:`รหัสของหีบคือคำตอบของ ${a} × ${b}`,answer:a*b,hint:`ท่องสูตรคูณแม่ ${a}`,portrait:spriteImg("obj_chest",72)});
     if(ok){save.gold+=50;save.items.potion=(save.items.potion||0)+1;reward="ได้ 🪙 50 และ 🧪 ยาฟื้นพลัง"}
   }
+  else if(ch.kind==="streak"||ch.kind==="gift"){reward=await secretChest_(ch);ok=!!reward}
   if(!ok)return;
   e.chests[ch.id]=true;persist();buildBase_();SFX.coin();updateExHud_();
   await exSay_([{mood:"excited",text:`เปิดหีบสำเร็จ! ${reward}`}]);
