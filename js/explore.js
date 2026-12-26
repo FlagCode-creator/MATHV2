@@ -603,7 +603,7 @@ function forestObjective_(){
   if(!f.visited)return "ไปป่าเศษส่วน — ทางออกตะวันออกสุดของลานบอสในทุ่งหญ้า";
   if(left.length){
     const here=left.includes(X&&X.zone)?X.zone:null;   // อยู่ในโซนไหน บอกภารกิจของโซนนั้น
-    if(!here)return `ปลดผนึกป่าเศษส่วน ${4-left.length}/4 — เลือกโซนได้เอง: ${left.map(z=>TOPICS[z]).join(" · ")}`;
+    if(!here)return left.length===4?"ปลดผนึกป่าทั้ง 4 โซน เริ่มโซนไหนก่อนก็ได้":`ปลดผนึกแล้ว ${4-left.length}/4 เหลือ ${left.map(z=>TOPICS[z]).join(" · ")}`;
     return e.kills[here]<QUEST_KILLS?`${ZONE_NAMES[here]}: ปราบ${zoneMonName_(here)} ${e.kills[here]}/${QUEST_KILLS}`
       :{F:"เหยียบเห็ด 5 ดอก เรียงจากเศษส่วนน้อยไปมาก",G:"โยกคันโยกให้น้ำผึ้งรวมพอดีเป้า แล้วเปิดก๊อก",H:"เลือกร้านที่จ่ายจริงถูกที่สุด ให้ถูก 2 รอบติด",I:"ตักน้ำยาลงหม้อให้ตรงสูตร แล้วกดคน"}[here];
   }
