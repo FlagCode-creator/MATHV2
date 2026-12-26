@@ -54,6 +54,7 @@ V1 อยู่ที่ repo `FlagCode-creator/Mathematics-Challenge` — **ห
 - แก้บั๊กค้างหลังเปลี่ยนฉาก (ลูปเกมกันพัง + แคชแผนที่ + `reportError_` เก็บข้อผิดพลาดล่าสุดที่ localStorage `mq2_last_error`)
 
 - ภาพเคลื่อนไหวลื่นขึ้น (`js/motion.js`): ตัวผู้เล่นยืน 6 เดิน 8 ฟัน 10 เฟรม + กะพริบตา, เร่ง/ผ่อนความเร็ว, มอนกระโดดเป็นจังหวะ, แรงกระแทก, เอฟเฟกต์ท่าวาดใหม่
+- **Hitbox** (วัดกับภาพจริง): ฟัน = กล่อง `attack.box` ∩ วงแสงดาบ (`meleeHits_`), ชนแล้วเจ็บ = `monBox_` (60% ของตัว), วงสกิล = `inBlast_` วงแบนตามภาพ, เป้าสกิล = `skillTarget_` (กดได้ = ต้องโดน), มอนไม่ซ้อนกัน `separateMons_`
 - **รอบที่ 1** (`docs/superpowers/specs/2026-12-26-round1-heroes-skills-design.md`): ตัวเดิน 12 ตัววาดเองตรงกับภาพใหญ่, มอนทุ่ง 5 ชนิดตรงกับภาพใหญ่, โจมตี/สกิลต่างกันทุกอาชีพ, เลือกความยากของโจทย์, การ์ดท่าในหน้าทักษะ
 - **ป่าเศษส่วนรอบขยาย** (`docs/superpowers/specs/2026-12-26-forest-expansion-design.md`): แผนที่ 144×96 วาดทีละชิ้น (`chunkAt_` เตรียมล่วงหน้าไม่เกิน 4 ms/เฟรม), โซนละ 9 อย่าง (ผนึก กิจกรรม 2 ชาวป่า 2 หีบ 3 มินิบอส), กองไฟ, แผนที่ย่อ · เปลี่ยนแผนที่ป่าอีกให้เพิ่ม `FOREST_MAP_V` (เซฟที่ค้างในป่าจะเริ่มที่ทางเข้า)
 - **ป่าเศษส่วนรอบแรก** (`docs/superpowers/specs/2026-12-26-forest-region-design.md`): 4 โซนเลือกทางเอง, มอนสเตอร์ 4 ชนิด, ปริศนา 4 แบบ (เห็ด คันโยก ร้านจิ้งจอก หม้อยา), บอสต้นไม้ยักษ์, ป้ายเดินทาง, เมล็ดทอง 15 เม็ด + ชุดพิเศษ 3 ชุด, ห้องลับ 2 ห้อง, อีสเตอร์เอ้ก 5 อย่าง · เฉลยสำหรับครูอยู่ในเครื่องที่ `_ต้นฉบับ/` (ไม่ขึ้น GitHub)
@@ -69,7 +70,7 @@ V1 อยู่ที่ repo `FlagCode-creator/Mathematics-Challenge` — **ห
 ```bash
 python3 -m http.server 8766   # ในโฟลเดอร์ repo (รันเป็น background)
 node --test "tests/*.test.mjs"   # ทดสอบกฎการต่อสู้ ท่าอาชีพ แผนที่ป่า ปริศนา และชื่อฟังก์ชันซ้ำข้ามไฟล์
-# tests/browser/*.js (skills boss-flee busy-timers keyboard forest puzzles secrets activities foes): เข้าเกมแล้วรันใน console → eval(await (await fetch("tests/browser/skills.js")).text())
+# tests/browser/*.js (skills boss-flee busy-timers keyboard forest puzzles secrets activities foes hitbox): เข้าเกมแล้วรันใน console → eval(await (await fetch("tests/browser/skills.js")).text())
 ```
 ถ้าแท็บเบราว์เซอร์ถูกซ่อน `requestAnimationFrame` จะหยุด → ในสคริปต์ทดสอบให้เรียก `updatePlayer_(t,16); updateCombat_(t,16); updateNpcs_(t)` เองทีละเฟรม
 ใช้ Playwright กับ Chromium ที่ติดตั้งไว้ (`executablePath: "/opt/pw-browsers/chromium"`)

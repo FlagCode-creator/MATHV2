@@ -99,7 +99,7 @@ const FIELD_MON={fmA:{row:0,body:[10,15]},fmB:{row:1,body:[15,24]},fmC:{row:2,bo
   fmF:{row:5,body:[9,17]},fmG:{row:6,body:[10,22]},fmH:{row:7,body:[9,18]},fmI:{row:8,body:[14,23]},
   // ชนิดที่ 2 ของป่า · mb* = มินิบอส (mini_bosses.png ช่อง 72×60)
   fmF2:{row:9,body:[8,17]},fmG2:{row:10,body:[10,15]},fmH2:{row:11,body:[8,19]},fmI2:{row:12,body:[7,23]},
-  mbF:{row:0,body:[25,43],mini:true},mbG:{row:1,body:[14,48],mini:true},mbH:{row:2,body:[18,38],mini:true},mbI:{row:3,body:[20,42],mini:true}};
+  mbF:{row:0,body:[25,43],mini:true},mbG:{row:1,body:[20,48],mini:true},mbH:{row:2,body:[22,38],mini:true},mbI:{row:3,body:[25,42],mini:true}};
 packImg_("field_mons");packImg_("mini_bosses");packImg_("folk");
 const monFrames_=kind=>FIELD_MON[kind]?FIELD_FRAMES:NIGHT_MON[kind].frames;
 const monKind_=m=>m.night||m.tiny;

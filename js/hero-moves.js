@@ -7,7 +7,8 @@ const SKILL_CD_OK=2000,SKILL_CD_BAD=5000,CHEST_DY=9;   // CHEST_DY = ควา�
 /* ---------------- กระสุน ---------------- */
 const SHOT_R={orb:4,water:4,star:4,arrow:3,bolt:3,wave:13};
 // มอนที่ยิงโดนได้ = อยู่ในทุ่งเดียวกับผู้เล่น (กันยิงข้ามแม่น้ำ/ประตูไปทุ่งที่ยังไม่เปิด)
-function shotTargets_(){return X.mons.filter(m=>!m.dead&&inZone_(m.zone,X.p.x,X.p.y))}
+function targetable_(m){const p=X.p;return !m.dead&&(inZone_(m.zone,p.x,p.y)||!(X.m.zones||[]).some(z=>inZone_(z,p.x,p.y)))}   // ยืนนอกทุ่ง (บนทางเชื่อม) → โดนได้ทุกตัวที่อยู่ใกล้
+function shotTargets_(){return X.mons.filter(targetable_)}
 function monMid_(m){const [mx,my]=footPx_(m.fx,m.fy);return {x:mx,y:my-monBody_(m)[1]/2}}
 function addShot_(kind,ox,oy,[dx,dy],o){
   (X.shots=X.shots||[]).push({kind,x:ox+dx*8,y:oy-CHEST_DY+dy*8,dx,dy,speed:o.speed*TS,left:o.range*TS,dmg:o.dmg,layers:o.layers||0,pierce:!!o.pierce,hit:new Set(),broken:o.broken||new Set(),fx:o.fx});
@@ -59,10 +60,24 @@ function nearestMon_(rangeTiles){
   X.mons.forEach(m=>{if(m.dead)return;const [mx,my]=footPx_(m.fx,m.fy),d=Math.hypot(mx-px,my-py);if(d<=bd){bd=d;best=m}});
   return best;
 }
+// ไม่มีกำแพง/ต้นไม้/ประตูขวางเส้นยิง
+function clearLine_(m){
+  const [px,py]=footPx_(X.p.fx,X.p.fy),[mx,my]=footPx_(m.fx,m.fy),n=Math.ceil(Math.hypot(mx-px,my-py)/6);
+  for(let i=1;i<n;i++)if(shotStops_(tileAt_(Math.floor((px+(mx-px)*i/n)/TS),Math.floor((py-1+(my-py)*i/n)/TS))))return false;
+  return true;
+}
+// เป้าของสกิล = ตัวใกล้สุดที่ท่านี้โดนได้จริง (กดได้เมื่อไหร่ ต้องโดนเมื่อนั้น)
+function skillTarget_(S){
+  const [px,py]=footPx_(X.p.fx,X.p.fy);let best=null,bd=Infinity;
+  X.mons.forEach(m=>{if(!targetable_(m))return;const [mx,my]=footPx_(m.fx,m.fy),dx=mx-px,dy=my-py,d=Math.hypot(dx,dy);
+    if(SELF_SKILL.has(S.type)?!inBlast_(dx,dy,S.radius*TS,monBody_(m)[0]):d>S.range*TS)return;
+    if(d>=bd||LINE_SKILL.has(S.type)&&!clearLine_(m))return;bd=d;best=m});
+  return best;
+}
 async function useSkill_(){
   if(!X||X.busy)return;
   if(performance.now()<(X.skillReadyAt||0))return;
-  const kit=heroKit_(heroKey(save.avatar)),target=nearestMon_(kit.skill.range);
+  const kit=heroKit_(heroKey(save.avatar)),target=skillTarget_(kit.skill);
   if(!target){toast(`${kit.skill.icon} ไม่มีมอนสเตอร์อยู่ใกล้ ๆ`);return}
   const level=await askLevel_(kit,target);
   if(level==null||!X)return;
@@ -101,38 +116,38 @@ function askLevel_(kit,target){
 function castSkill_(kit,level,target,now){
   const S=kit.skill,L=SKILL_LEVELS[level],p=X.p,streak=X.skillStreak||0,dmg=kitSkillDmg_(kit,level,effAtk(),streak);
   X.skillStreak=streak+1;X.skillReadyAt=now+SKILL_CD_OK;X.skillCdMs=SKILL_CD_OK;
-  if(target.dead||!X.mons.includes(target))target=nearestMon_(S.range)||target;
+  if(target.dead||!X.mons.includes(target))target=skillTarget_(S)||target;
   const [px,py]=footPx_(p.fx,p.fy),[tx,ty]=footPx_(target.fx,target.fy),layers=L.armor+(S.extraArmor||0);
   const dx=tx-px,dy=ty-py,len=Math.hypot(dx,dy)||1,dir=[dx/len,dy/len];
-  p._face=dx<0?"left":"right";p.swingAt=now;p.swingUntil=now+440;p.swingHit=0;p.pendingHit=null;kick_(p,5);shake_(2.4,240);
+  p._face=p.swingFace=dx<0?"left":"right";p.swingAt=now;p.swingUntil=now+440;p.swingHit=0;p.pendingHit=null;kick_(p,5);shake_(2.4,240);
   (SFX.crit||SFX.hit)();
   floatText2_(`${S.icon} ${S.name}!`+(X.skillStreak>1?` ×${X.skillStreak}`:""),px,py-40,"#c4b5fd",now);
   // โดนทุกตัวในวงรอบจุด (x,y)
   const blast=(x,y,r,t,extra)=>X.mons.slice().forEach(m=>{if(m.dead)return;const [mx,my]=footPx_(m.fx,m.fy);
-    if(Math.hypot(mx-x,my-y)<=r*TS){hitMon_(m,dmg,(x-8)/TS,(y-FOOT_DY)/TS,t,layers);if(extra&&!m.dead)extra(m)}});
+    if(targetable_(m)&&inBlast_(mx-x,my-y,r*TS,monBody_(m)[0])){hitMon_(m,dmg,(x-8)/TS,(y-FOOT_DY)/TS,t,layers);if(extra&&!m.dead)extra(m)}});
   const shot=(kind,d,o)=>addShot_(kind,px,py,d,{speed:14,range:S.range+2,dmg,layers,...o});
   const MOVES={
-    circle(){ring_("compass",px,py-6,S.radius,now);blast(px,py,S.radius,now)},
+    circle(){ring_("compass",px,py,S.radius,now);blast(px,py,S.radius,now)},
     wave(){shot("wave",dir,{speed:11,pierce:true})},
-    inferno(){canvasFx_("fire",tx,ty-10,1);canvasFx_("crit",tx,ty-10,0.45);ring_("gold",tx,ty-4,S.radius,now,420);puffs_(tx,ty-8,{n:26,speed:120,cols:FIRE_COL,life:560,r:3.4,g:-50,glow:true});shake_(4,320);
+    inferno(){canvasFx_("fire",tx,ty-10,1);canvasFx_("crit",tx,ty-10,0.45);ring_("gold",tx,ty,S.radius,now,420);puffs_(tx,ty-8,{n:26,speed:120,cols:FIRE_COL,life:560,r:3.4,g:-50,glow:true});shake_(4,320);
       const each=Math.max(1,Math.round(dmg*S.burn/4));
       blast(tx,ty,S.radius,now,m=>{m.statusAt=now;m.burnUntil=now+2100;for(let i=1;i<=4;i++)later_(now,i*500,t=>burnTick_(m,each,t))})},
-    meteor(){ring_("mark",tx,ty-2,S.radius*0.6,now,480);
+    meteor(){ring_("mark",tx,ty,S.radius,now,480);
       (X.meteors=X.meteors||[]).push({x:tx,y:ty,t0:now,ms:450});
-      later_(now,450,t=>{ring_("gold",tx,ty-3,S.radius,t,460);puffs_(tx,ty-6,{n:30,speed:150,cols:FIRE_COL,life:620,r:3.8,g:-30,glow:true});dust_(tx,ty,8);shake_(6,420);canvasFx_("fire",tx,ty-12,1.1);canvasFx_("magic",tx,ty-10,0.9);blast(tx,ty,S.radius,t)})},
-    freeze(){canvasFx_("water",tx,ty-8,0.9);ring_("ice",tx,ty-4,S.radius,now);
+      later_(now,450,t=>{ring_("gold",tx,ty,S.radius,t,460);puffs_(tx,ty-6,{n:30,speed:150,cols:FIRE_COL,life:620,r:3.8,g:-30,glow:true});dust_(tx,ty,8);shake_(6,420);canvasFx_("fire",tx,ty-12,1.1);canvasFx_("magic",tx,ty-10,0.9);blast(tx,ty,S.radius,t)})},
+    freeze(){canvasFx_("water",tx,ty-8,0.9);ring_("ice",tx,ty,S.radius,now);
       blast(tx,ty,S.radius,now,m=>{m.statusAt=now;m.frozenUntil=now+S.freezeMs})},
-    dash(){dashThrough_(dir,len+26,dmg,layers,now)},
+    dash(){dashThrough_(dir,len+26,dmg,layers,now,target)},
     triple(){const broken=new Set();[-13,0,13].forEach(a=>shot("arrow",rotate_(dir,a),{broken}))},
     pierce(){shot("bolt",dir,{speed:18,pierce:true,fx:"crit"})},
-    light(){ring_("light",px,py-6,S.radius,now);canvasFx_("heal",px,py-10,0.8);blast(px,py,S.radius,now);
+    light(){ring_("light",px,py,S.radius,now);canvasFx_("heal",px,py-10,0.8);blast(px,py,S.radius,now);
       const e=save.explore,max=effMaxHp(),h=Math.min(max-e.hp,Math.round(max*S.heal));if(h>0){e.hp+=h;floatText2_("+"+h+" HP",px,py-52,"#86efac",now)}updateExHud_()},
-    guard(){canvasFx_("slash",px,py-8,0.7);ring_("gold",px,py-6,S.radius,now);canvasFx_("shield",px,py-10,0.6);blast(px,py,S.radius,now);X.defShield=true}
+    guard(){canvasFx_("slash",px,py-8,0.7);ring_("gold",px,py,S.radius,now);canvasFx_("shield",px,py-10,0.6);blast(px,py,S.radius,now);X.defShield=true}
   };
   MOVES[S.type]();
 }
 // พุ่งทีละ 4 px (ชนกำแพง/ประตูแล้วหยุด) แล้วฟันทุกตัวที่อยู่ใกล้เส้นทาง
-function dashThrough_([dx,dy],distPx,dmg,layers,now){
+function dashThrough_([dx,dy],distPx,dmg,layers,now,target){
   const p=X.p,[ax,ay]=footPx_(p.fx,p.fy),ox=p.x,oy=p.y;X.ghosts=[];
   for(let d=0;d<distPx;d+=4){
     const fx=p.fx,fy=p.fy;[p.fx,p.fy]=moveBox_(fx,fy,dx*4/TS,dy*4/TS,FOOT_W,FOOT_H,playerBlocked_);
@@ -141,7 +156,7 @@ function dashThrough_([dx,dy],distPx,dmg,layers,now){
   }
   [p.x,p.y]=footTile_(p.fx,p.fy);X.invulnUntil=Math.max(X.invulnUntil||0,now+800);
   const [bx,by]=footPx_(p.fx,p.fy);slide_(p,ax-bx,ay-by,150);shake_(3,220);for(let i=0;i<=8;i++)puffs_(ax+(bx-ax)*i/8,ay+(by-ay)*i/8-9,{n:2,speed:60,ang:Math.atan2(-dy,-dx),spread:0.8,cols:["#ffffff","#a9d4ff"],life:300,r:1.8,shape:"streak"});canvasFx_("slash",(ax+bx)/2,(ay+by)/2-8,0.8);
-  X.mons.slice().forEach(m=>{if(m.dead)return;const [mx,my]=footPx_(m.fx,m.fy);if(segDist_(mx,my,ax,ay,bx,by)<=monBody_(m)[0]+8)hitMon_(m,dmg,m.fx-dx,m.fy-dy,now,layers)});
+  X.mons.slice().forEach(m=>{if(m.dead)return;const [mx,my]=footPx_(m.fx,m.fy);if(segDist_(mx,my,ax,ay,bx,by)<=monBody_(m)[0]+8||m===target&&targetable_(m)){hitMon_(m,dmg,m.fx-dx,m.fy-dy,now,layers)}});   // มีของขวางกลางทาง: เงายังไปถึงตัวเป้าหมาย
   if(p.x!==ox||p.y!==oy)playerTileChanged_();
 }
 

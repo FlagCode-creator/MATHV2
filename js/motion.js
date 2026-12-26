@@ -21,7 +21,7 @@ function shakeOff_(now){const s=X.shake;if(!s)return [0,0];const k=(now-s.t0)/s.
 function hitStop_(ms){if(!X||REDUCED_||!X.running)return;const now=performance.now();if(X.stopUntil>now){X.stopUntil=Math.max(X.stopUntil,now+ms);return}X.stopAt=now;X.stopUntil=now+ms}
 function stopped_(now){
   if(!X.stopUntil)return false;if(now<X.stopUntil)return true;
-  const d=X.stopUntil-X.stopAt,p=X.p;if(p.swingUntil>X.stopAt){p.swingAt+=d;p.swingUntil+=d}X.stopUntil=0;return false;
+  const d=X.stopUntil-X.stopAt,p=X.p;if(p.swingUntil>X.stopAt){p.swingAt+=d;p.swingUntil+=d}if(p.pendingHit){p.pendingHit.at+=d;p.pendingHit.until+=d}X.stopUntil=0;return false;
 }
 
 /* ---------------- ภาพขยายล่วงหน้า ---------------- */
@@ -64,7 +64,8 @@ const SLASH_COL={student_m:["#fff7d0","#fee08b"],student_f:["#fff7d0","#fee08b"]
 function drawHeroSprite_(c,dir,fx,fy,camX,camY,ent,now){
   const key=heroKey(save&&save.avatar),img=heroRow_(save&&save.avatar,save&&save.outfit);if(!img)return false;
   const A=HERO_ATLAS,moving=!!(ent&&(ent.moving||ent.t<1)),swinging=ent&&ent.swingUntil>now&&now>=(ent.swingAt||0);
-  if(dir==="left"||dir==="right")ent._face=dir;
+  if(swinging&&ent.swingFace)ent._face=ent.swingFace;   // ระหว่างฟันไม่หันตาม → ภาพกับจุดที่โดนอยู่ข้างเดียวกัน
+  else if(dir==="left"||dir==="right")ent._face=dir;
   const face=(ent._face||"right")==="left"?-1:1,s=pose_(ent,now,face),v=moving?Math.min(1,ent.vx==null?1:Math.hypot(ent.vx,ent.vy)/PLAYER_SPEED):0;
   if(s.was&&!moving)s.sv-=1.6;else if(!s.was&&moving)s.sv+=1.4;s.was=moving;
   s.amt+=(v-s.amt)*toward_(s.dt,16);s.ph=moving?(s.ph+v*PLAYER_SPEED*TS*s.dt/46)%1:s.amt<0.06?0:s.ph;
@@ -91,7 +92,7 @@ function drawSlash_(c,x,y,face,t,hitAt,reach,[core,edge]){
   const head=ease_.out(Math.min(1,k)),tail=ease_.io(k01_(t,t0+sw*0.45,t0+sw+120)),A0=2.05,A1=-0.72,R=reach-2,N=20;if(head-tail<0.02)return;
   const band=(w0,col,al)=>{c.beginPath();const p=[];for(let i=0;i<=N;i++){const s=i/N,a=A0+(A1-A0)*(tail+(head-tail)*s),w=w0*Math.sin(Math.PI*Math.min(1,s*0.62+0.02))*(s>0.9?0.35+6.5*(1-s):1);p.push([a,w]);c.lineTo(Math.cos(a)*R,-Math.sin(a)*R)}
     for(let i=N;i>=0;i--){const [a,w]=p[i];c.lineTo(Math.cos(a)*(R-w),-Math.sin(a)*(R-w))}c.closePath();c.globalAlpha=al;c.fillStyle=col;c.fill()};
-  c.save();c.translate(x+3*face,y-10);c.scale(face,1);const f=1-tail*0.6;band(12,edge,0.35*f);band(7.5,edge,0.9*f);band(4,core,f);c.restore();
+  c.save();c.translate(x+SLASH_CX*face,y+SLASH_CY-2);c.scale(face,1);const f=1-tail*0.6;band(12,edge,0.35*f);band(7.5,edge,0.9*f);band(4,core,f);c.restore();
 }
 
 /* ---------------- มอนสเตอร์: กระโดด · บิน · เดิน ---------------- */

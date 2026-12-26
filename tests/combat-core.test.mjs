@@ -66,6 +66,8 @@ test("monStateNext_", () => {
   assert.equal(c.monStateNext_("chase", 9, true), "return");
   assert.equal(c.monStateNext_("chase", 3, false), "return");
   assert.equal(c.monStateNext_("return", 7, true), "wander");
+  assert.equal(c.monStateNext_("return", 3, true), "chase");
+  assert.equal(c.monStateNext_("return", 3, false), "return");
 });
 
 test("canBeHit_ respects invulnerability", () => {

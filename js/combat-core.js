@@ -91,7 +91,7 @@ function pickAmbushReward_(r){return r<1/3?"heal":r<2/3?"power":"gold"}
 function monStateNext_(state,distTiles,inZone){
   if(state==="wander")return distTiles<=5&&inZone?"chase":"wander";
   if(state==="chase")return distTiles>8||!inZone?"return":"chase";
-  if(state==="return")return inZone&&distTiles>5?"wander":"return";
+  if(state==="return")return !inZone?"return":distTiles>5?"wander":"chase";   // เดินกลับเข้าเขตมาใกล้ ๆ → ไล่ต่อ
   return "wander";
 }
 

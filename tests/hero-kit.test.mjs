@@ -29,12 +29,29 @@ test("meleeHits_ follows the drawn blade", () => {
   assert.equal(hit("right", 36, 0, 14), true);   // wide crab reaches into the blade
 });
 
+test("meleeHits_ ignores box corners the slash never reaches", () => {
+  const box = HERO_KIT.warrior.attack.box;
+  assert.equal(c.meleeHits_(box, 0, 0, "right", 30, -28, 7, 18), false);
+  assert.equal(c.meleeHits_(box, 0, 0, "right", 4, -26, 7, 18), true);
+});
+
+test("inBlast_ matches the flattened ring", () => {
+  assert.equal(c.inBlast_(48, 0, 48, 10), true);
+  assert.equal(c.inBlast_(58, 0, 48, 10), false);
+  assert.equal(c.inBlast_(0, 38, 48, 10), true);
+  assert.equal(c.inBlast_(0, 46, 48, 10), false);
+});
+
+test("skills cast around the hero never reach further than their ring", () => {
+  for (const k of Object.keys(HERO_KIT)) { const s = HERO_KIT[k].skill; if (["circle", "light", "guard"].includes(s.type)) assert.ok(s.range <= s.radius, k); }
+});
+
 test("aimDir_ picks the nearest target in front and never shoots backwards", () => {
   assert.deepEqual([...c.aimDir_(0, 0, "right", 100, [])], [1, 0]);
   assert.deepEqual([...c.aimDir_(0, 0, "left", 100, [{ x: 50, y: 0 }])], [-1, 0]);      // behind
   const [x, y] = c.aimDir_(0, 0, "right", 100, [{ x: 60, y: 30 }, { x: 90, y: 0 }]);
   assert.ok(x > 0.8 && y > 0.4);
-  assert.deepEqual([...c.aimDir_(0, 0, "right", 100, [{ x: 5, y: 60 }])], [1, 0]);      // too steep
+  assert.deepEqual([...c.aimDir_(0, 0, "right", 100, [{ x: 0, y: 60 }])], [0, 1]);      // straight below is still reachable
   assert.deepEqual([...c.aimDir_(0, 0, "right", 40, [{ x: 60, y: 30 }])], [1, 0]);      // out of range
 });
 

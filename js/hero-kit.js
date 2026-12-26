@@ -8,7 +8,7 @@ const melee_=(x1,every,mul)=>({type:"melee",box:{x0:-2,x1,y0:-30,y1:5},every,hit
 const shot_=(shot,range,speed,every,mul)=>({type:"shot",shot,range,speed,every,hitAt:Math.round(every*0.5),mul});
 const HERO_KIT={
   student_m:{attack:{...melee_(22,320,0.85),name:"ฟาดไม้บรรทัด",desc:"ตีเร็ว โดนทุกตัวตรงหน้า"},
-    skill:{type:"circle",name:"วงเวียนวิเศษ",icon:"📐",range:4,radius:3,mul:1,desc:"วงเวียนยักษ์หมุนรอบตัว โดนทุกตัวที่อยู่ใกล้"}},
+    skill:{type:"circle",name:"วงเวียนวิเศษ",icon:"📐",range:3.2,radius:3.2,mul:1,desc:"วงเวียนยักษ์หมุนรอบตัว โดนทุกตัวที่อยู่ใกล้"}},
   warrior:{attack:{...melee_(26,380,1),name:"ฟันกว้าง",desc:"ฟันแรง โดนทุกตัวตรงหน้า"},
     skill:{type:"wave",name:"คลื่นดาบสมการ",icon:"🌊",range:6,radius:1,mul:1,desc:"คลื่นดาบพุ่งไปหาศัตรู ทะลุทุกตัวในแนว"}},
   warrior_r:{attack:{...melee_(27,400,1.05),name:"ฟันดาบเพลิง",desc:"ฟันแรง โดนทุกตัวตรงหน้า"},
@@ -24,9 +24,9 @@ const HERO_KIT={
   archer_b:{attack:{...shot_("bolt",8,16,700,1.7),name:"ยิงหน้าไม้",desc:"ยิงช้า แต่แรงมาก"},
     skill:{type:"pierce",name:"ลูกดอกเจาะเกราะ",icon:"🎯",range:9,radius:1,mul:1.1,extraArmor:1,desc:"ลูกดอกทะลุทุกตัวในแนว ทำลายเกราะเพิ่มอีก 1 ชั้น"}},
   princess:{attack:{...shot_("star",4.5,9,460,1),name:"ดาวจากคทา",desc:"โจมตีระยะกลาง"},
-    skill:{type:"light",name:"แสงแห่งความหวัง",icon:"💖",range:4,radius:3,mul:0.7,heal:0.15,desc:"แสงโจมตีรอบตัว พร้อมฟื้น HP 15%"}},
+    skill:{type:"light",name:"แสงแห่งความหวัง",icon:"💖",range:3.2,radius:3.2,mul:0.7,heal:0.15,desc:"แสงโจมตีรอบตัว พร้อมฟื้น HP 15%"}},
   prince:{attack:{...melee_(26,400,1),name:"ฟันดาบราชวงศ์",desc:"ดาบยาว โดนทุกตัวตรงหน้า"},
-    skill:{type:"guard",name:"เกียรติแห่งราชา",icon:"🛡️",range:3.5,radius:2.4,mul:0.9,desc:"ฟันรอบตัว แล้วได้โล่กันการโจมตี 1 ครั้ง"}}
+    skill:{type:"guard",name:"เกียรติแห่งราชา",icon:"🛡️",range:2.8,radius:2.8,mul:0.9,desc:"ฟันรอบตัว แล้วได้โล่กันการโจมตี 1 ครั้ง"}}
 };
 HERO_KIT.student_f=HERO_KIT.student_m;HERO_KIT.ninja_r=HERO_KIT.ninja;
 const heroKit_=k=>HERO_KIT[k]||HERO_KIT.student_m;
@@ -49,17 +49,25 @@ function pickForLevel_(level,make){
 }
 
 /* ---- เรขาคณิตของท่า ---- */
-// กล่องอาวุธทับตัวมอนไหม (bw,bh = ครึ่งกว้าง/สูงของตัวมอน)
+// ดาบโดนตัวมอนไหม: อยู่ในกล่อง และอยู่ในวงที่แสงดาบกวาดจริง (มุมกล่องที่แสงไปไม่ถึงไม่นับ) · bw,bh = ครึ่งกว้าง/สูงของตัวมอน
+const SLASH_CX=3,SLASH_CY=-8;   // จุดหมุนของแสงดาบ เทียบจากเท้า (drawSlash_ ใน js/motion.js ใช้ค่าเดียวกัน)
 function meleeHits_(box,ox,oy,face,mx,my,bw,bh){
-  const left=face==="left",x0=left?ox-box.x1:ox+box.x0,x1=left?ox-box.x0:ox+box.x1;
-  return mx+bw>x0&&mx-bw<x1&&my>oy+box.y0&&my-bh<oy+box.y1;
+  const s=face==="left"?-1:1,dx=(mx-ox)*s,dy=my-oy;
+  if(!(dx+bw>box.x0&&dx-bw<box.x1&&dy>box.y0&&dy-bh<box.y1))return false;
+  const nx=Math.max(dx-bw,Math.min(SLASH_CX,dx+bw))-SLASH_CX,ny=Math.max(dy-bh,Math.min(SLASH_CY,dy))-SLASH_CY;
+  return Math.hypot(nx,ny)<=box.x1-SLASH_CX+1;
 }
-// ทิศยิง: เป้าใกล้สุดด้านที่หัน ในระยะ และเอียงไม่เกิน 50° · ไม่มีเป้า → ยิงตรง · targets=[{x,y}]
-const AIM_MAX=50*Math.PI/180;
+// วงบนพื้น (ระเบิด/วงเวท) โดนมอนไหม: วงแบนตามที่วาด (BLAST_Y) เผื่อความกว้างตัวมอน · dx,dy = เท้ามอนเทียบจุดกลางวง
+const BLAST_Y=0.72,SELF_SKILL=new Set(["circle","light","guard"]),LINE_SKILL=new Set(["wave","triple","pierce"]);
+function inBlast_(dx,dy,rPx,bw){return (dx/(rPx+bw*0.7))**2+(dy/(rPx*BLAST_Y+5))**2<=1}
+// ยิงถึงไหม: อยู่ในระยะและไม่ได้อยู่ข้างหลัง (ตรงหัว/ตรงเท้าพอดียังยิงได้)
+const AIM_BACK=4;
+function aimHit_(ox,oy,face,rangePx,t){const dx=(t.x-ox)*(face==="left"?-1:1);return dx>=-AIM_BACK&&Math.hypot(t.x-ox,t.y-oy)<=rangePx}
+// ทิศยิง: เป้าใกล้สุดด้านที่หัน · ไม่มีเป้า → ยิงตรง · targets=[{x,y}]
 function aimDir_(ox,oy,face,rangePx,targets){
-  const s=face==="left"?-1:1;let best=null,bd=rangePx;
-  targets.forEach(t=>{const dx=(t.x-ox)*s,dy=t.y-oy,d=Math.hypot(dx,dy);if(dx<=0||d>bd||Math.atan2(Math.abs(dy),dx)>AIM_MAX)return;bd=d;best=[dx*s/d,dy/d]});
-  return best||[s,0];
+  let best=null,bd=Infinity;
+  targets.forEach(t=>{const d=Math.hypot(t.x-ox,t.y-oy);if(!d||d>=bd||!aimHit_(ox,oy,face,rangePx,t))return;bd=d;best=[(t.x-ox)/d,(t.y-oy)/d]});
+  return best||[face==="left"?-1:1,0];
 }
 // ระยะจากจุดถึงเส้น (ใช้กับท่าพุ่ง)
 function segDist_(px,py,ax,ay,bx,by){

@@ -503,7 +503,7 @@ function dust_(x,y,n){if(!X)return;X.dust=X.dust||[];const now=performance.now()
 function drawDust_(c,camX,camY,now){
   if(!X.dust||!X.dust.length)return;
   X.dust=X.dust.filter(d=>now-d.t0<d.life);
-  X.dust.forEach(d=>{const k=(now-d.t0)/d.life;c.fillStyle=`rgba(236,222,190,${0.6*(1-k)**1.5})`;const e=ease_.out(k),r=1+e*2.8;
+  X.dust.forEach(d=>{const k=Math.max(0,(now-d.t0)/d.life);c.fillStyle=`rgba(236,222,190,${0.6*(1-k)**1.5})`;const e=ease_.out(k),r=1+e*2.8;
     c.beginPath();c.arc(d.x+d.vx*1.5*e-camX,d.y-e*4-camY,r,0,Math.PI*2);c.fill()});
 }
 // วาดภาพย่อ: เท้าอยู่ที่ (cx, footY) · มีท่าหันตัว (พลิกภาพแบบการ์ด) · เดินเด้ง ยืด-ยุบ เอนตัวตามทิศ · ยืนหายใจ

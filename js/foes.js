@@ -15,7 +15,8 @@ const FOE={
 const FOE_COL={F:["#8a5ab8","#b8f08a"],G:["#c47b22","#fee761"],H:["#c8481e","#ffb35a"],I:["#5a5fc8","#fee9a0"]};
 const MINI_HP=30,MINI_SPEED=2.7,REST_MS=420,SHOT_SPEED=5.4,EL_Y=0.72;   // EL_Y = วงบนพื้นแบนลงเท่านี้ (วาดและคิดระยะเท่ากัน)
 const foeName_=m=>(FOE[m.tiny]||{}).name||(m.night?NIGHT_MON[m.night].name:zoneMonName_(m.stage));
-const monBox_=m=>m.mini?[24,12]:[MON_W,MON_H];
+// กล่องที่ชนแล้วเจ็บ ≈ 60% ของความกว้างตัวที่วาด (การเดินชนกำแพงยังใช้ MON_W)
+const monBox_=m=>{const w=Math.round(monBody_(m)[0]*1.2);return m.mini?[w,14]:[clamp(w,MON_W,20),MON_H]};
 const quietAt_=(x,y)=>(X.m.quiet||[]).some(q=>x>=q[0]&&x<=q[2]&&y>=q[1]&&y<=q[3]);
 const monArea_=(m,x,y)=>inZone_(m.zone,x,y)&&(m.mini||!quietAt_(x,y));
 

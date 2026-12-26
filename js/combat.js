@@ -42,6 +42,7 @@ function updateCombat_(now,dt){
   if(X.busyAt){resumeTimers_(now-X.busyAt,X.busyAt);X.busyAt=0;X.busySnap=null}
   const sec=Math.min(dt||16,50)/1000,[ppx,ppy]=footPx_(X.p.fx,X.p.fy);
   X.mons.forEach(m=>{if(!m.dead)updateMon_(m,now,sec,ppx,ppy)});
+  separateMons_(now,sec);
   if(X.attackHeld)swing_(now);
   resolveSwing_(now);updateShots_(now,sec);updateLater_(now);
   updateFoeShots_(now,sec);if(typeof updateActs_==="function")updateActs_(now,sec);
@@ -59,7 +60,7 @@ function updateMon_(m,now,sec,ppx,ppy){
   m.state=monStateNext_(m.state,dist,monArea_(m,X.p.x,X.p.y));
   if(updateFoe_(m,now,sec,ppx,ppy,blk)){m.anim="attack01";[m.x,m.y]=footTile_(m.fx,m.fy);return}
   let gx=null,gy=null;
-  if(m.state==="chase"){gx=ppx;gy=ppy}
+  if(m.state==="chase"){if(!boxesOverlap_(ppx,ppy,FOOT_W,FOOT_H,mx,my,...monBox_(m))){gx=ppx;gy=ppy}}   // ถึงตัวแล้วหยุด ไม่เดินทับผู้เล่น
   else if(m.state==="return"){[gx,gy]=footPx_(m.hx,m.hy);if(Math.hypot(gx-mx,gy-my)<6)m.state="wander"}
   else{
     if(m.tx==null||now>m.next){m.next=now+rng(1500,4000);pickWanderTarget_(m)}
@@ -76,11 +77,23 @@ function updateMon_(m,now,sec,ppx,ppy){
       [m.fx,m.fy]=moveBox_(m.fx,m.fy,m.vx*sec,m.vy*sec,MON_W,MON_H,blk);
       moving=Math.abs(m.fx-ox)+Math.abs(m.fy-oy)>1e-4;
       if(!moving&&m.state==="wander")m.tx=null;      // ติดขอบ → หาจุดใหม่
+      if(m.state==="return"){m.stuck=moving?0:(m.stuck||0)+sec;if(m.stuck>1){m.stuck=0;m.hx=m.x;m.hy=m.y;m.state="wander"}}   // ทางกลับโดนขวาง → ตั้งบ้านใหม่ตรงนี้
       if(Math.abs(vx)>2)m.flip=vx<0;
     }
   }
   if(!m.animUntil||now>m.animUntil)m.anim=moving?"walk":"idle";
   [m.x,m.y]=footTile_(m.fx,m.fy);
+}
+// มอนไม่ซ้อนกัน: ตัวที่เบียดกันค่อย ๆ ดันออกจากกัน
+function separateMons_(now,sec){
+  const L=X.mons.filter(m=>!m.dead&&!m.mini&&!m.act&&!(m.frozenUntil>now)&&m.pauseUntil<=now);
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
+    const a=L[i],b=L[j],dx=(b.fx-a.fx)*TS,dy=(b.fy-a.fy)*TS;if(Math.abs(dx)>40||Math.abs(dy)>10)continue;
+    let u=dx/((monBody_(a)[0]+monBody_(b)[0])*0.8),v=dy/10,q=Math.hypot(u,v);if(q>=1)continue;
+    if(q<0.02){u=Math.cos(i*2.4+j);v=Math.sin(i*2.4+j);q=0.02}
+    const n=Math.hypot(u,v),d=(1-q)*3.2*sec;
+    for(const [m,s] of[[a,-1],[b,1]]){[m.fx,m.fy]=moveBox_(m.fx,m.fy,s*u/n*d,s*v/n*d,MON_W,MON_H,monBlocker_(m));[m.x,m.y]=footTile_(m.fx,m.fy)}
+  }
 }
 function pickWanderTarget_(m){
   const z=m.zone;
@@ -98,7 +111,7 @@ function combatContact_(now){
   const b=X.m.boss;
   // บอส: ชนแล้วเข้าฉากต่อสู้ครั้งเดียว ต้องเดินออกจากตัวบอสก่อนถึงจะชนใหม่ได้ (ถอย/โหลดเซฟที่ยืนทับบอส → ไม่วนเข้าฉากซ้ำ)
   if(b&&!bossDone_()){
-    const [bx,by]=footPx_(b.x,b.y),touch=boxesOverlap_(px,py,FOOT_W,FOOT_H,bx,by,16,12);
+    const [bx,by]=footPx_(b.x,b.y),touch=boxesOverlap_(px,py,FOOT_W,FOOT_H,bx,by,26,14);
     if(X.bossArmed===undefined)X.bossArmed=!touch;
     if(!touch)X.bossArmed=true;else if(X.bossArmed){X.bossArmed=false;startBossBattle_();return}
   }
@@ -116,7 +129,7 @@ function hurtPlayer_(amount,fromFx,fromFy,now){
   const dx=p.fx-fromFx,dy=p.fy-fromFy,len=Math.hypot(dx,dy)||1;
   const bx=p.fx,by=p.fy;[p.fx,p.fy]=moveBox_(p.fx,p.fy,dx/len*0.6,dy/len*0.6,FOOT_W,FOOT_H,playerBlocked_);
   slide_(p,(bx-p.fx)*TS,(by-p.fy)*TS,170);p.vx=p.vy=0;kick_(p,-7);if(p._m)p._m.tilt=(dx<0?-1:1)*0.22*(p._face==="left"?-1:1);shake_(3.4,280);
-  [p.x,p.y]=footTile_(p.fx,p.fy);
+  // p.x,p.y ไม่แก้ที่นี่: updatePlayer_ เฟรมถัดไปจะเห็นว่าเปลี่ยนช่อง แล้วเรียก playerTileChanged_ (เซฟตำแหน่ง ชื่อโซน แผ่นเหยียบ)
   SFX.hurt();
   const [fx,fy]=footPx_(p.fx,p.fy);if(amount)floatText2_("-"+amount,fx,fy-30,"#ff6b6b",now);
   updateExHud_();persist();
@@ -170,18 +183,29 @@ function actionButton_(){if(!X||X.busy)return;if(interact_())return;swing_(perfo
 function swing_(now){
   if(!X||X.busy)return;
   const p=X.p;if(now<(p.nextSwing||0))return;
-  const a=heroKit_(heroKey(save.avatar)).attack;
+  const a=heroKit_(heroKey(save.avatar)).attack,face=swingFace_(a);p._face=p.swingFace=face;
   p.swingUntil=now+a.every;p.swingAt=now;p.swingHit=a.hitAt;p.nextSwing=now+a.every;
   // ท่าฟันในภาพเหวี่ยงไปทางที่หัน (ซ้าย/ขวา) เท่านั้น → ดาบโดนตามที่เห็น และโดนตอนดาบลงจริง ไม่ใช่ตอนกดปุ่ม
-  p.pendingHit={at:now+a.hitAt,face:p._face||(p.dir==="left"?"left":"right")};
+  p.pendingHit={at:now+a.hitAt,until:now+a.hitAt+SWING_ACTIVE_MS,face,hit:new Set()};
+}
+const SWING_ACTIVE_MS=80;   // ดาบยังโดนได้อีกช่วงสั้น ๆ ระหว่างที่แสงดาบกวาดผ่าน (ตัวละครั้งเดียว)
+// หันไปทางไหนตอนฟัน: ตามที่เดิน · ถ้าไม่ได้กดซ้าย/ขวาอยู่ และข้างหน้าไม่มีใคร แต่ข้างหลังมี → หันไปหา
+function swingFace_(a){
+  const p=X.p,face=p.dir==="left"||p.dir==="right"?p.dir:p._face||"right";
+  if(Math.abs(exInput_().x)>0.3)return face;
+  const [ox,oy]=footPx_(p.fx,p.fy),has=f=>shotTargets_().some(m=>{const [mx,my]=footPx_(m.fx,m.fy),[bw,bh]=monBody_(m);
+    if(a.type!=="shot")return meleeHits_(a.box,ox,oy,f,mx,my,bw+4,bh);
+    const q=monMid_(m);return aimHit_(ox,oy-CHEST_DY,f,a.range*TS,q)});
+  const back=face==="left"?"right":"left";return !has(face)&&has(back)?back:face;
 }
 function resolveSwing_(now){
   const p=X.p,h=p.pendingHit;if(!h||now<h.at)return;
-  p.pendingHit=null;
+  const first=!h.done;h.done=true;
   const kit=heroKit_(heroKey(save.avatar)),[ox,oy]=footPx_(p.fx,p.fy),dmg=attackDmg_(kit,effAtk())*(X.powerUntil>now?2:1);
-  swingObjs_(kit.attack.box,ox,oy,h.face,now);
+  if(kit.attack.type==="shot"||now>=h.until)p.pendingHit=null;
+  if(first)swingObjs_(kit.attack.box,ox,oy,h.face,now);
   if(kit.attack.type==="shot"){shootAttack_(kit.attack,ox,oy,h.face,dmg);return}
-  X.mons.slice().forEach(m=>{if(m.dead)return;const [mx,my]=footPx_(m.fx,m.fy);const [bw,bh]=monBody_(m);if(meleeHits_(kit.attack.box,ox,oy,h.face,mx,my,bw,bh))hitMon_(m,dmg,p.fx,p.fy,now,0)});
+  X.mons.slice().forEach(m=>{if(m.dead||h.hit.has(m))return;const [mx,my]=footPx_(m.fx,m.fy);const [bw,bh]=monBody_(m);if(meleeHits_(kit.attack.box,ox,oy,h.face,mx,my,bw,bh)){h.hit.add(m);hitMon_(m,dmg,p.fx,p.fy,now,0)}});
 }
 // layers = จำนวนชั้นเกราะที่ท่านี้ทำลายได้ (0 = โจมตีปกติ ตีเกราะไม่เข้า) · คืน true ถ้ามอนตาย
 function hitMon_(m,dmg,fromFx,fromFy,now,layers){
@@ -194,7 +218,7 @@ function hitMon_(m,dmg,fromFx,fromFy,now,layers){
   if(m.armor>0){m.armor=Math.max(0,m.armor-layers);floatText2_(m.armor?`เกราะแตก! (เหลือ ${m.armor})`:"เกราะแตก!",mx,top-8,"#7dd3fc",now);puffs_(mx,my-12,{n:12,speed:120,cols:["#ffffff","#c0cbdc","#8b9bb4"],life:520,r:2.4,g:260,drag:1.6})}
   m.hp=Math.max(0,m.hp-dmg);m.flashUntil=now+140;m.anim="hurt";m.animAt=now;m.animUntil=now+400;
   const dx=m.fx-fromFx,dy=m.fy-fromFy,len=Math.hypot(dx,dy)||1,kb=m.mini?1.5:7;m.kx=dx/len*kb;m.ky=dy/len*kb;
-  if(!m.mini)m.pauseUntil=Math.max(m.pauseUntil,now+300);if(m.state==="wander")m.state="chase";
+  if(!m.mini)m.pauseUntil=Math.max(m.pauseUntil,now+300);m.state="chase";
   kick_(m,-9);if(m._m)m._m.tilt=(dx<0?-1:1)*(m.mini?0.06:0.3);const big=!!layers||m.hp<=0;impact_(mx-dx/len*4,my-monBody_(m)[1]*0.5,dx/len,dy/len,big);hitStop_(big?85:45);shake_(big?2.6:1.1,big?240:140);
   floatText2_("-"+dmg,mx,top,"#fde047",now);canvasFx_("hit",mx,my-10,0.35,30);SFX.hit&&SFX.hit();
   if(m.hp<=0){killMon_(m,now);return true}
@@ -297,7 +321,7 @@ function updateSkillButton_(now){
   const left=Math.max(0,(X.skillReadyAt||0)-now);
   b.style.setProperty("--cd",left>0?Math.min(1,left/(X.skillCdMs||left)).toFixed(3):"0");
   const s=heroKit_(heroKey(save.avatar)).skill;
-  b.classList.toggle("disabled",left>0||!nearestMon_(s.range));
+  b.classList.toggle("disabled",left>0||!skillTarget_(s));
   if(b.dataset.icon!==s.icon){b.dataset.icon=s.icon;b.innerHTML=`<span>${s.icon}</span><span class="cd"></span>`;b.setAttribute("aria-label","สกิล "+s.name)}
 }
 
