@@ -72,9 +72,9 @@ function ambientOver_(c,camX,camY,vw,vh,now,dt){
     c.fillStyle="rgba(20,30,60,.07)";c.beginPath();c.ellipse(cl.x-camX,cl.y-camY,cl.rx,cl.ry,0,0,Math.PI*2);c.ellipse(cl.x+cl.rx*0.6-camX,cl.y-cl.ry*0.4-camY,cl.rx*0.6,cl.ry*0.8,0,0,Math.PI*2);c.fill()});
   // หมอกในป่าหมอกอัตราส่วน (ค่อย ๆ จางเข้า-ออกตามโซน)
   X.fog=clamp((X.fog||0)+(X.zone==="I"?1:-1)*sec*0.6,0,1);
-  if(X.fog>0){c.fillStyle=`rgba(150,190,205,${0.10*X.fog})`;c.fillRect(0,0,vw,vh);
+  if(X.fog>0){c.fillStyle=`rgba(150,190,205,${0.16*X.fog})`;c.fillRect(0,0,vw,vh);
     for(let i=0;i<7;i++){const w=vw+160,x=((i*137+now*(0.006+i*0.0012)-camX*0.6)%w+w)%w-80,y=((i*61-camY*0.6)%(vh+60)+vh+60)%(vh+60)-30;
-      c.fillStyle=`rgba(214,236,242,${0.11*X.fog})`;c.beginPath();c.ellipse(x,y,70+i%3*18,13+i%2*5,0,0,Math.PI*2);c.ellipse(x+34,y-6,44,9,0,0,Math.PI*2);c.fill()}}
+      c.fillStyle=`rgba(214,236,242,${0.2*X.fog})`;c.beginPath();c.ellipse(x,y,70+i%3*18,13+i%2*5,0,0,Math.PI*2);c.ellipse(x+34,y-6,44,9,0,0,Math.PI*2);c.fill()}}
   // แสงเย็น
   if(warm>0.005){c.fillStyle=`rgba(255,130,50,${warm})`;c.fillRect(0,0,vw,vh)}
   // กลางคืน: มืดลง เว้นแสงรอบตะเกียงและรอบตัวผู้เล่น

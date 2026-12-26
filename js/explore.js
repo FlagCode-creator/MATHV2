@@ -179,7 +179,7 @@ function paintForest_(c){
 }
 function drawStoneGate_(c,gx,y0,y1,gid,camX,camY,now,anim){
   const e=save.explore,zone=(X.m.zones||[]).find(z=>z.gate===gid),ready=zone&&gateReady_(zone.stage,e.kills[zone.stage],(e.armorKills||{})[zone.stage],QUEST_KILLS)&&gid!=="gC"||gid==="gC"&&e.key;
-  const k=anim?Math.min(1,(now-anim.t0)/1100):0,sink=Math.round(k*k*30);
+  const k=anim?clamp((now-anim.t0)/1100,0,1):0,sink=Math.round(k*k*30);
   const x=gx*TS-camX,top=y0*TS-12-camY,H=(y1-y0+1)*TS+12,bottom=(y1+1)*TS-camY;
   const R=(X2,Y2,W,H2,col)=>{c.fillStyle=col;c.fillRect(Math.round(X2),Math.round(Y2),W,H2)};
   // เงา
@@ -196,7 +196,7 @@ function drawStoneGate_(c,gx,y0,y1,gid,camX,camY,now,anim){
   c.restore();
   // เสาหินสองข้าง (ไม่จม)
   R(x-1,top-8,18,5,"#5e5549");R(x,top-7,16,3,"#c9bea9");R(x,top-5,16,1,"#9a8f7c");
-  if(anim&&Math.random()<0.5)dust_(gx*TS+2+Math.random()*12,(y1+1)*TS,1);
+  if(k>0&&Math.random()<0.5)dust_(gx*TS+2+Math.random()*12,(y1+1)*TS,1);
 }
 function drawBridgeBuild_(c,camX,camY,now){
   const A=X.bridgeAnim,k=(now-A.t0)/1300;
@@ -318,7 +318,8 @@ function drawExplore_(now){
   c.setTransform(P,0,0,P,0,0);c.imageSmoothingEnabled=false;
   const vw=cv.width/P,vh=cv.height/P,mw=X.W*TS,mh=X.H*TS;
   const topPad=Math.round((X.hudPad||64)/(X.cssScale||2));
-  let camX=Math.round(p.fx*TS+TS/2-vw/2),camY=Math.round(p.fy*TS+TS/2-vh/2);
+  const eye=X.look||p;   // X.look = กล้องพาไปดูที่อื่นชั่วคราว (ผนึกสว่าง ประตูเปิด)
+  let camX=Math.round(eye.fx*TS+TS/2-vw/2),camY=Math.round(eye.fy*TS+TS/2-vh/2);
   camX=mw<=vw?Math.round((mw-vw)/2):clamp(camX,0,mw-vw);
   camY=mh+topPad<=vh?Math.round((mh-vh)/2)-topPad:clamp(camY,-topPad,mh-vh);
   c.drawImage(X.base[X.frame],-camX,-camY);
@@ -391,6 +392,7 @@ function drawExplore_(now){
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
   ambientOver_(c,camX,camY,vw,vh,now,Math.min(60,now-(X.lastDraw||now)));X.lastDraw=now;
   if(typeof drawCombatOverlay_==="function")drawCombatOverlay_(c,camX,camY,now);
+  if(typeof objsTags_==="function")objsTags_(c);
   // ป้าย "!" เหนือครูแฟล็กเมื่อมีเรื่องสำคัญ
   const f=X.npcs.find(n=>n.id==="flag");
   if(f&&(!save.explore.talkedFlag||reportDue_())){
