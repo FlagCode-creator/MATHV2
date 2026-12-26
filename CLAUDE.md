@@ -21,7 +21,12 @@ V1 อยู่ที่ repo `FlagCode-creator/Mathematics-Challenge` — **ห
 | `js/fx.js` | เอฟเฟกต์ต่อสู้ (ภาพเคลื่อนไหวจาก Super Pixel Effects ใน `assets/fx/`, `spriteFx_`): เปลี่ยนฉาก, โจมตีตามอาชีพ, คริติคอล cut-in, มอนแตก, ป้ายบอส |
 | `js/icons.js` | แทนอีโมจิด้วยไอคอนพิกเซล (`assets/icons`) อัตโนมัติ |
 | `js/explore-data.js` | แผนที่ `village` (40×24) และ `field` (112×24), NPC, ประตู, ปริศนา, โซน A–E |
-| `js/forest-data.js` | ป่าเศษส่วน (96×64, โซน F–I) + ห้องลับ `hollow` `seqroom` · ตำแหน่งปริศนา `FOREST_OBJS` · เมล็ดทอง `SEEDS` · `REGIONS` (ดินแดนของแต่ละแผนที่) · โทนสี `themeAt_` — แถวแผนที่ป่า**สร้างจาก `python tools/make_forest.py`** (ห้ามแก้มือ) |
+| `js/forest-data.js` | ป่าเศษส่วน (144×96, โซน F–I, รังมินิบอส `den`, เขตสงบ `quiet`) + ห้องลับ `hollow` `seqroom` · ตำแหน่งปริศนา `FOREST_OBJS` · เมล็ดทอง `SEEDS` · `REGIONS` (ดินแดนของแต่ละแผนที่) · โทนสี `themeAt_` — แถวแผนที่ป่า**สร้างจาก `python tools/make_forest.py`** (ห้ามแก้มือ) |
+| `js/forest-extra.js` | ตำแหน่ง/บทพูดของกิจกรรม ชาวป่า (`FOLK`) กองไฟ (`FIRES`) ของตกแต่ง (`DECO`) — ย้ายของแล้วรัน `node --test` ตรวจว่าไม่ทับทาง/ต้นไม้ |
+| `js/activity-core.js` | กฎล้วนของกิจกรรม 8 อย่าง (`newAct_`, ตรวจคำตอบ), `fillForest_` เติมเซฟ, `zoneTasks_` นับ 9 อย่างต่อโซน |
+| `js/activities.js` | วาด + เล่นกิจกรรม 8 อย่าง (`ACT_INFO`, `actRight_`/`actMiss_`, หน้าต่าง `actPanel_`) |
+| `js/forest-life.js` | ชาวป่า หีบโซน กองไฟ แผนที่ย่อ/แผนที่ใหญ่ (`openForestMap_`) รางวัลครบโซน `zoneFull_` |
+| `js/foes.js` | ท่าโจมตีของมอนชนิดที่ 2 และมินิบอส 4 ตัว (`FOE`: ง้าง → ออกท่า, ปรับสมดุลที่นี่) |
 | `js/puzzle-core.js` | กฎปริศนาป่า/รางวัลของลับแบบฟังก์ชันล้วน + `fillExplore_` เติมช่องที่เซฟเก่าไม่มี — เพิ่มข้อมูลใหม่ในเซฟผจญภัยให้เติมที่นี่ |
 | `js/puzzles.js` | วัตถุบนแผนที่ที่วาดแยกจากพื้น (`OBJ_KINDS[k]={draw,use,step,solid,flat}`, `objsInit_`) + ปริศนา 4 โซน + ผนึก (`sealWon_`, กล้องพาดู `lookTo_`) |
 | `js/secrets.js` | เมล็ดทอง สมุดของลับ ชุดพิเศษ อีสเตอร์เอ้ก ห้องลับ (`secretsFrame_` ทำงานทุกเฟรม) |
@@ -31,7 +36,7 @@ V1 อยู่ที่ repo `FlagCode-creator/Mathematics-Challenge` — **ห
 | `js/hero-kit.js` | ท่าโจมตีปกติ + สกิลของ 12 อาชีพ (`HERO_KIT`), ระดับความยาก (`SKILL_LEVELS`), การเล็ง/ชน — ข้อมูลล้วน ปรับสมดุลที่นี่ |
 | `js/hero-moves.js` | กระสุน (`X.shots`), เลือกความยาก `askLevel_`, ออกท่า `castSkill_`, ไฟเผา/แช่แข็ง/ดาวตก (`later_`), วาดเอฟเฟกต์ท่า |
 | `js/ambient.js` | บรรยากาศ: ผีเสื้อ ใบไม้ เมฆ กลางวัน/กลางคืน (`DAY0_`, 1 วัน = 8 นาที) หิ่งห้อย ฟองอารมณ์ น้ำพุ |
-| `js/critters.js` | ตัวผู้เล่น 12 ตัว (`heroes.png`, `drawHeroSprite_`, `heroSpriteIcon_`) และมอนสเตอร์ทุ่ง 5 ชนิด (`field_mons.png`, `FIELD_MON`) — **สร้างภาพใหม่ด้วย `python tools/make_sprites.py`** แล้วเพิ่มเลขใน `packImg_` · NPC ใช้ตัวเดิน Mana Seed (`ms_*.png`, 4 ทิศ), สัตว์ฟาร์ม, ปีศาจกลางคืน (Tiny RPG) |
+| `js/critters.js` | ตัวผู้เล่น 12 ตัว (`heroes.png`, `drawHeroSprite_`, `heroSpriteIcon_`) และมอนสเตอร์ทุ่ง 5 ชนิด (`field_mons.png`, `FIELD_MON`) — **สร้างภาพใหม่ด้วย `python tools/make_sprites.py`** (มินิบอส/ชาวป่า: `python tools/make_forest_sprites.py`) แล้วเพิ่มเลขใน `PACK_VER` · NPC ใช้ตัวเดิน Mana Seed (`ms_*.png`, 4 ทิศ), สัตว์ฟาร์ม, ปีศาจกลางคืน (Tiny RPG) |
 | `js/interiors.js` | ในบ้าน 4 หลัง (ร้านค้า โรงแรม โรงเรียน บ้านน้องต้นกล้า) |
 | `js/life.js` | ฟาร์มคณิต, ภารกิจรายวัน, สมุดมอนสเตอร์, ราวเสื้อ |
 | `js/data.js` `save.js` `audio.js` `skills.js` | ข้อมูลเกม · เซฟ (localStorage `mq2_`) · เสียง + เพลงชิปทูน · ต้นไม้ทักษะ |
@@ -48,10 +53,12 @@ V1 อยู่ที่ repo `FlagCode-creator/Mathematics-Challenge` — **ห
 - แก้บั๊กค้างหลังเปลี่ยนฉาก (ลูปเกมกันพัง + แคชแผนที่ + `reportError_` เก็บข้อผิดพลาดล่าสุดที่ localStorage `mq2_last_error`)
 
 - **รอบที่ 1** (`docs/superpowers/specs/2026-12-26-round1-heroes-skills-design.md`): ตัวเดิน 12 ตัววาดเองตรงกับภาพใหญ่, มอนทุ่ง 5 ชนิดตรงกับภาพใหญ่, โจมตี/สกิลต่างกันทุกอาชีพ, เลือกความยากของโจทย์, การ์ดท่าในหน้าทักษะ
-- **ป่าเศษส่วน** (`docs/superpowers/specs/2026-12-26-forest-region-design.md`): แมพใหญ่ 4 โซนเลือกทางเอง, มอนสเตอร์ 4 ชนิด, ปริศนา 4 แบบ (เห็ด คันโยก ร้านจิ้งจอก หม้อยา), บอสต้นไม้ยักษ์, ป้ายเดินทาง, เมล็ดทอง 15 เม็ด + ชุดพิเศษ 3 ชุด, ห้องลับ 2 ห้อง, อีสเตอร์เอ้ก 5 อย่าง · เฉลยสำหรับครูอยู่ในเครื่องที่ `_ต้นฉบับ/` (ไม่ขึ้น GitHub)
+- **ป่าเศษส่วนรอบขยาย** (`docs/superpowers/specs/2026-12-26-forest-expansion-design.md`): แผนที่ 144×96 วาดทีละชิ้น (`chunkAt_` เตรียมล่วงหน้าไม่เกิน 4 ms/เฟรม), โซนละ 9 อย่าง (ผนึก กิจกรรม 2 ชาวป่า 2 หีบ 3 มินิบอส), กองไฟ, แผนที่ย่อ · เปลี่ยนแผนที่ป่าอีกให้เพิ่ม `FOREST_MAP_V` (เซฟที่ค้างในป่าจะเริ่มที่ทางเข้า)
+- **ป่าเศษส่วนรอบแรก** (`docs/superpowers/specs/2026-12-26-forest-region-design.md`): 4 โซนเลือกทางเอง, มอนสเตอร์ 4 ชนิด, ปริศนา 4 แบบ (เห็ด คันโยก ร้านจิ้งจอก หม้อยา), บอสต้นไม้ยักษ์, ป้ายเดินทาง, เมล็ดทอง 15 เม็ด + ชุดพิเศษ 3 ชุด, ห้องลับ 2 ห้อง, อีสเตอร์เอ้ก 5 อย่าง · เฉลยสำหรับครูอยู่ในเครื่องที่ `_ต้นฉบับ/` (ไม่ขึ้น GitHub)
 
 ## งานที่ยังเหลือ
 - **รอบถัดไป (ตกลงลำดับกับผู้ใช้แล้ว):** ไอเทมดรอป + กระเป๋า + อัญมณี/คราฟต์ + มินิบอสประจำทุ่ง + ราชาสไลม์สู้บนแผนที่ · **ต่อจากนั้น:** ท่าเดินหันหน้า/หันหลังของตัวผู้เล่น — ออกแบบและขออนุมัติก่อนเริ่มแต่ละรอบ
+- นำระบบกิจกรรม/ชาวป่า/มินิบอสของป่าไปใช้กับทุ่งหญ้า 5 โซน (ยังไม่ได้ตกลงรายละเอียด)
 - **D:** หน้ารายงานผลสำหรับครู · เซฟขึ้น Google Sheet (backend Apps Script แบบ V1)
 - ภาพที่ผู้ใช้อาจส่งมาเพิ่ม: สีหน้า/ท่าของตัวละครที่เหลือ, ท่าเดิน AI 4 ทิศ, ฉากต่อสู้ 9 ดินแดน (prompt อยู่ใน `assets/custom/PROMPTS-ทุกตัวละคร.md`)
 - ยังไม่ได้ปรับสมดุลราคา/รางวัลฟาร์มและภารกิจรายวันกับการเล่นจริง
@@ -60,7 +67,7 @@ V1 อยู่ที่ repo `FlagCode-creator/Mathematics-Challenge` — **ห
 ```bash
 python3 -m http.server 8766   # ในโฟลเดอร์ repo (รันเป็น background)
 node --test "tests/*.test.mjs"   # ทดสอบกฎการต่อสู้ ท่าอาชีพ แผนที่ป่า ปริศนา และชื่อฟังก์ชันซ้ำข้ามไฟล์
-# tests/browser/*.js (skills boss-flee busy-timers keyboard forest puzzles secrets): เข้าเกมแล้วรันใน console → eval(await (await fetch("tests/browser/skills.js")).text())
+# tests/browser/*.js (skills boss-flee busy-timers keyboard forest puzzles secrets activities foes): เข้าเกมแล้วรันใน console → eval(await (await fetch("tests/browser/skills.js")).text())
 ```
 ถ้าแท็บเบราว์เซอร์ถูกซ่อน `requestAnimationFrame` จะหยุด → ในสคริปต์ทดสอบให้เรียก `updatePlayer_(t,16); updateCombat_(t,16); updateNpcs_(t)` เองทีละเฟรม
 ใช้ Playwright กับ Chromium ที่ติดตั้งไว้ (`executablePath: "/opt/pw-browsers/chromium"`)

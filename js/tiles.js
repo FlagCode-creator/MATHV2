@@ -48,8 +48,9 @@ const WATERY=new Set(["~","b","="]);
 const HOUSE=new Set(["R","H","W","D"]);
 
 // บัฟเฟอร์พิกเซลของทั้งแผนที่
-function PixBuf(w,h){this.w=w;this.h=h;this.img=new ImageData(w,h);this.d=this.img.data}
-PixBuf.prototype.set=function(x,y,hex){if(x<0||y<0||x>=this.w||y>=this.h)return;const c=rgbOf(hex),i=(y*this.w+x)*4,d=this.d;d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255};
+function PixBuf(w,h,ox,oy){this.w=w;this.h=h;this.ox=ox||0;this.oy=oy||0;   // ox,oy = มุมของชิ้นแผนที่ (วาดทีละชิ้น)
+  this.img=new ImageData(w,h);this.d=this.img.data}
+PixBuf.prototype.set=function(x,y,hex){x-=this.ox;y-=this.oy;if(x<0||y<0||x>=this.w||y>=this.h)return;const c=rgbOf(hex),i=(y*this.w+x)*4,d=this.d;d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255};
 PixBuf.prototype.rect=function(x,y,w,h,hex){for(let j=0;j<h;j++)for(let i=0;i<w;i++)this.set(x+i,y+j,hex)};
 
 /* ---- ลายหญ้าจาก Farm RPG Tiny Asset Pack (Tileset Grass Spring) ----

@@ -134,6 +134,7 @@ function recordFieldKill_(name,tiny,hue,stage){
   r.seen++;r.won++;
 }
 function bookThumb_(r){
+  if(r.tiny&&FIELD_MON[r.tiny]&&FIELD_MON[r.tiny].mini){const im=tinyImg_(r.tiny,"idle");if(im.naturalWidth){const cv=document.createElement("canvas");cv.width=72;cv.height=60;cv.getContext("2d").drawImage(im,0,FIELD_MON[r.tiny].row*60,72,60,0,0,72,60);return `<img src="${cv.toDataURL()}" class="pixelated" style="width:60px;height:50px" alt="">`}}
   if(r.tiny&&typeof tinyTinted_==="function"){const src=tinyTinted_(r.tiny,"idle",r.hue);if(src.width||src.naturalWidth){const cv=document.createElement("canvas");cv.width=40;cv.height=28;
     const c=cv.getContext("2d");c.imageSmoothingEnabled=false;c.translate(40,0);c.scale(-1,1);c.drawImage(src,32,30,40,28,0,0,40,28);return `<img src="${cv.toDataURL()}" class="pixelated" style="width:60px;height:42px" alt="">`}}
   if(r.sprite)return spriteImg(r.sprite,42);

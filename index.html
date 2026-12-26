@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <!-- ?v= คือเลขเวอร์ชันไฟล์: service worker ของเว็บหลักแคชไฟล์ .css/.js แบบ cache-first
      แก้ไฟล์ไหนแล้วให้เพิ่มเลข ?v= ของไฟล์นั้น ผู้เล่นจะได้โหลดไฟล์ใหม่ทันที -->
-<link rel="stylesheet" href="css/game.css?v=28">
+<link rel="stylesheet" href="css/game.css?v=29">
 </head>
 <body>
 <div id="app" class="assets-loading">
@@ -241,6 +241,7 @@
    <button id="ex-a" type="button" class="ex-a" aria-label="คุย/ตรวจสอบ/โจมตี">A</button>
    <button id="ex-skill" type="button" class="ex-skill hidden" aria-label="สกิลคิดเลข">✨<span class="cd"></span></button>
    <div id="ex-rotate" class="ex-rotate hidden"><span>📱↻ หมุนจอเป็นแนวนอน จะเห็นแผนที่กว้างขึ้น</span><button type="button" onclick="dismissRotateHint()">×</button></div>
+   <canvas id="ex-mini" class="ex-mini pixelated hidden" width="88" height="60" role="button" aria-label="เปิดแผนที่ป่า" onclick="if(X&&!X.busy)openForestMap_()"></canvas>
   </div>
  </section>
 
@@ -295,28 +296,33 @@
 <script src="js/sprites.js?v=12"></script>
 <script src="js/backgrounds.js?v=6"></script>
 <script src="js/chars.js?v=12"></script>
-<script src="js/tiles.js?v=27"></script>
+<script src="js/tiles.js?v=28"></script>
 <script src="js/custom-assets.js?v=22"></script>
 <script src="js/fx.js?v=3"></script>
 <script src="js/icons.js?v=1"></script>
 <script src="js/skills.js?v=2"></script>
 <script src="js/explore-data.js?v=13"></script>
-<script src="js/puzzle-core.js?v=1"></script>
-<script src="js/forest-data.js?v=1"></script>
-<script src="js/explore.js?v=48"></script>
+<script src="js/puzzle-core.js?v=2"></script>
+<script src="js/activity-core.js?v=1"></script>
+<script src="js/forest-data.js?v=2"></script>
+<script src="js/forest-extra.js?v=1"></script>
+<script src="js/explore.js?v=49"></script>
 <script src="js/combat-core.js?v=8"></script>
 <script src="js/hero-kit.js?v=1"></script>
-<script src="js/combat.js?v=14"></script>
+<script src="js/combat.js?v=15"></script>
 <script src="js/hero-moves.js?v=3"></script>
+<script src="js/foes.js?v=1"></script>
 <script src="js/ambient.js?v=7"></script>
-<script src="js/critters.js?v=15"></script>
+<script src="js/critters.js?v=16"></script>
 <script src="js/interiors.js?v=2"></script>
-<script src="js/life.js?v=3"></script>
+<script src="js/life.js?v=4"></script>
 <script src="js/data.js?v=3"></script>
 <script src="js/save.js?v=2"></script>
 <script src="js/audio.js?v=5"></script>
-<script src="js/puzzles.js?v=2"></script>
-<script src="js/secrets.js?v=1"></script>
-<script src="js/game.js?v=30"></script>
+<script src="js/puzzles.js?v=3"></script>
+<script src="js/secrets.js?v=2"></script>
+<script src="js/activities.js?v=1"></script>
+<script src="js/forest-life.js?v=1"></script>
+<script src="js/game.js?v=31"></script>
 </body>
 </html>

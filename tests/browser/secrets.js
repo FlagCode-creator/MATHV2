@@ -13,7 +13,7 @@
   const oTimed = askTimed_, oNum = askNumber; let answerOk = true; window.askTimed_ = async () => ({ ok: answerOk }); window.askNumber = async q => q.answer === 8;
   if (!save) { continueLast(); await sleep(600); await skipDlg(); }
   const backup = JSON.stringify(save); await enterExplore(); await sleep(500); await skipDlg();
-  const e = save.explore, r = {}; e.secrets = null; e.forest.visited = true; e.talkedFlag = true; e.reported = e.bossDone; fillExplore_(e); const S = e.secrets, avatar0 = save.avatar;
+  const e = save.explore, r = {}; e.secrets = null; e.forest.visited = e.forest.news = true; e.talkedFlag = true; e.reported = e.bossDone; fillExplore_(e); const S = e.secrets, avatar0 = save.avatar;
   const DIR4 = [[0, 1, "up"], [-1, 0, "right"], [1, 0, "left"], [0, -1, "down"]];
   const free = (s, far) => DIR4.map(([dx, dy, d]) => [s.x + dx, s.y + dy, d]).find(([x, y]) => x >= 0 && y >= 0 && x < X.W && y < X.H && !blocked_(x, y));
   const melee = AVATARS.find(a => heroKit_(heroKey(a)).attack.type === "melee"), shot = AVATARS.find(a => heroKit_(heroKey(a)).attack.type === "shot");
@@ -41,12 +41,12 @@
   // ครูเต้น (บังคับให้เป็นกลางคืน)
   const day0 = DAY0_; for (let k = 0; k < 40 && !isNight_(performance.now()); k++) DAY0_ -= DAY_MS / 40; go("village", 18, 21, "up"); X.p.fx = 18; X.p.fy = 21; updateDance_(performance.now()); const f = X.npcs.find(q => q.id === "flag"); r.dance = f.dance === true; X.p.fy = 16; updateDance_(performance.now()); await sleep(50); r.danceStop = !f.dance && S.eggs.dance === true && dlgOpen(); await settle(); DAY0_ = day0;
   // ห้องลับ: โพรงเห็ด + ตู้เกม + หีบ 3 ข้อ · หินฟีโบนัชชี
-  go("forest", 42, 15, "up"); EX_STICK.y = -1; for (let i = 0; i < 40 && !X.busy; i++) step(1); EX_STICK.y = 0; r.hollow = await until(() => X.mapId === "hollow" && !X.busy);
+  go("forest", 66, 32, "up"); EX_STICK.y = -1; for (let i = 0; i < 40 && !X.busy; i++) step(1); EX_STICK.y = 0; r.hollow = await until(() => X.mapId === "hollow" && !X.busy);
   go("hollow", 3, 4, "up"); interact_(); await pick(0); await settle(); r.retro = S.retro && S.eggs.arcade && $("ex-canvas").classList.contains("retro"); toggleRetro_(); closeExMenu(); r.retroOff = !$("ex-canvas").classList.contains("retro");
   delete e.chests.hollow; delete e.chests.seq; go("hollow", 8, 4, "up"); let g1 = save.gold; answerOk = false; interact_(); await pick(0); await settle(); const no = !e.chests.hollow; answerOk = true; interact_(); await pick(0); await settle(); r.streak = no && e.chests.hollow && save.gold === g1 + 150; interact_(); await sleep(60); r.streakOnce = save.gold === g1 + 150;
-  go("forest", 86, 39, "up"); r.fibShut = blocked_(86, 38); interact_(); await settle(); r.fibOpen = S.eggs.fib && !blocked_(86, 38); EX_STICK.y = -1; for (let i = 0; i < 40 && !X.busy; i++) step(1); EX_STICK.y = 0; r.seqroom = await until(() => X.mapId === "seqroom" && !X.busy);
+  go("forest", 106, 59, "up"); r.fibShut = blocked_(106, 58); interact_(); await settle(); r.fibOpen = S.eggs.fib && !blocked_(106, 58); EX_STICK.y = -1; for (let i = 0; i < 40 && !X.busy; i++) step(1); EX_STICK.y = 0; r.seqroom = await until(() => X.mapId === "seqroom" && !X.busy);
   go("seqroom", 5, 4, "up"); g1 = save.gold; const pot = save.items.potion || 0; interact_(); await settle(); r.gift = save.gold === g1 + 150 && save.items.potion === pot + 2;
-  go("seqroom", 5, 7, "down"); EX_STICK.y = 1; for (let i = 0; i < 40 && !X.busy; i++) step(1); EX_STICK.y = 0; r.out = await until(() => X.mapId === "forest" && !X.busy) && X.p.y === 39;
+  go("seqroom", 5, 7, "down"); EX_STICK.y = 1; for (let i = 0; i < 40 && !X.busy; i++) step(1); EX_STICK.y = 0; r.out = await until(() => X.mapId === "forest" && !X.busy) && X.p.y === 59;
   openSecrets_(); r.book = $("ex-menu-body").textContent.includes("เมล็ดทอง 15/15") && $("ex-menu-body").textContent.includes("อีสเตอร์เอ้ก 5/5"); closeExMenu();
   window.askTimed_ = oTimed; window.askNumber = oNum; save = JSON.parse(backup); persist(); loadMap_(save.explore.map, save.explore.x, save.explore.y, "down"); applyRetro_();
   const fail = Object.keys(r).filter(k => !r[k]), result = { fail, bad, pass: !fail.length };

@@ -576,3 +576,15 @@ img.ico{width:1.3em;height:1.3em;vertical-align:-.3em;image-rendering:pixelated;
 .sec-grid{grid-template-columns:repeat(3,1fr)}.sec-grid .outfit-btn{white-space:normal}.sec-grid .outfit-btn:disabled{opacity:.45}
 .sec-egg{font-size:.88rem;margin-top:3px}.sec-egg small{opacity:.75}.sec-egg span{opacity:.5}
 #ex-canvas.retro{filter:grayscale(1) contrast(1.1) sepia(1) hue-rotate(38deg) saturate(2.4) brightness(.9)}
+/* ---- ป่าเศษส่วน: แผนที่ย่อ แผนที่ใหญ่ หน้าต่างกิจกรรม ---- */
+.ex-mini{position:absolute;right:10px;top:calc(112px + env(safe-area-inset-top));width:88px;height:60px;border:2px solid var(--line);border-radius:8px;background:#101a30;opacity:.92;cursor:pointer}
+.ex-wrap.landscape .ex-mini{top:calc(96px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right))}
+.ex-rotate:not(.hidden)~.ex-mini{top:calc(174px + env(safe-area-inset-top))}
+.fmap{width:100%;display:block;border:3px solid #070a1c;border-radius:8px;margin-bottom:6px}
+.fmap-key{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:.76rem;margin-bottom:8px;justify-content:center}.fmap-key i{display:inline-block;width:9px;height:9px;margin-right:4px;border:1px solid #070a1c}
+.fmap-tasks{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.8rem;opacity:.85}.fmap-tasks .ok{color:var(--lime)}
+.act-round{margin:0 0 4px;font-size:.82rem;opacity:.8}
+.act-pizza{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.act-step{display:grid;grid-template-columns:1fr 52px 40px 52px;gap:6px;align-items:center;text-align:left;margin:6px 0}.act-step b{text-align:center;font-size:1.3rem}.act-step .btn{padding:6px 0;margin:0;font-size:1.2rem}
+.act-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.act-grid .btn{margin:0;padding:8px 4px;white-space:normal}.act-grid .on{border-color:var(--lime);background:rgba(132,204,22,.25)}.act-grid small{display:block;font-size:.7rem;opacity:.8}
+.act-map{width:100%;max-width:330px;display:block;margin:6px auto}

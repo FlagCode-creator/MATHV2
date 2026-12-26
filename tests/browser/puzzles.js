@@ -14,7 +14,7 @@
   if (!save) { continueLast(); await sleep(600); await skipDlg(); }
   const backup = JSON.stringify(save); await enterExplore(); await sleep(500); await skipDlg();
   const e = save.explore, r = {}, P = z => e.forest.puz[z];
-  Object.assign(e.forest, { visited: true, seals: {}, bossDone: false }); e.open.gW2 = false; FOREST_ZONES.forEach(z => { e.forest.puz[z] = newForestPuzzle_(z); e.kills[z] = 0; }); e.hp = 50; const gold0 = save.gold;
+  Object.assign(e.forest, { visited: true, news: true, seals: {}, bossDone: false, full: {}, act: {}, folk: {}, mini: {} }); e.open.gW2 = false; fillExplore_(e); e.open.gW2 = false; FOREST_ZONES.forEach(z => { e.forest.puz[z] = newForestPuzzle_(z); e.kills[z] = 0; }); e.hp = 50; const gold0 = save.gold;
   // เดินเหยียบเห็ดดอก i จากด้านล่าง
   const tread = async i => { const o = FOREST_OBJS.find(o => o.k === "mush" && o.i === i); go(o.x, o.y + 2, "up"); EX_STICK.y = -1; for (let k = 0; k < 60 && !(X.p.x === o.x && X.p.y === o.y); k++) step(1); EX_STICK.y = 0; await sleep(20); };
   await tread(0); r.asleep = P("F").done === 0 && P("F").miss === 0;
@@ -32,15 +32,15 @@
   const mid = JSON.parse(JSON.stringify(loadSave_(save.id || save.pid || localStorage.getItem(LAST_PLAYER_KEY)).explore.forest.puz.I)); r.savedMid = mid.red === P("I").red && mid.blue === P("I").blue;
   at("pot"); await pick(0); r.potWin = await settle() && e.forest.seals.I === true;
   // คันโยก: ขาด/เกินบอกหลังเปิดก๊อก
-  const lever = i => { const o = FOREST_OBJS.find(o => o.k === "lever" && o.i === i); go(o.x, o.y + 1, "up"); interact_(); }, tank = () => { go(27, 55, "up"); interact_(); };
+  const lever = i => { const o = FOREST_OBJS.find(o => o.k === "lever" && o.i === i); go(o.x, o.y + 1, "up"); interact_(); }, tank = () => { go(27, 86, "up"); interact_(); };
   let m = 1; while (P("G").vals.reduce((s, v, i) => s + (m >> i & 1 ? v : 0), 0) !== P("G").target) m++;
   lever(m & 1 ? 1 : 0); said = ""; if (P("G").vals[m & 1 ? 1 : 0] !== P("G").target) { tank(); await pick(0); await settle(); } r.tankSays = /ขาดไป|ล้นไป/.test(said) && P("G").miss === 1; P("G").on = [false, false, false, false, false];
-  for (let i = 0; i < 5; i++) if (m >> i & 1) lever(i); tank(); await pick(0); r.tankWin = await settle() && e.forest.seals.G === true; r.notYet = !gateOpen_("gW2") && blocked_(64, 31);
+  for (let i = 0; i < 5; i++) if (m >> i & 1) lever(i); tank(); await pick(0); r.tankWin = await settle() && e.forest.seals.G === true; r.notYet = !gateOpen_("gW2") && blocked_(100, 47);
   // เห็ด: ผิดแล้วเด้ง → ถูกครบ
   await tread(fracOrder_(P("F").set)[0]); r.mushOk = P("F").done === 1; old = JSON.stringify(P("F").set); await tread(fracOrder_(P("F").set)[3]); await settle();
   r.mushBad = P("F").done === 0 && P("F").miss === 1 && JSON.stringify(P("F").set) !== old && X.objAt[X.p.x + "," + X.p.y] === undefined;
   for (let i = 0; i < 5; i++) await tread(fracOrder_(P("F").set)[i]); r.mushWin = await settle() && e.forest.seals.F === true;
-  r.gate = gateOpen_("gW2") && !blocked_(64, 31) && !X.look && !X.gateAnim; r.noHpLoss = e.hp === 50; r.gold = save.gold === gold0 + 160;
+  r.gate = gateOpen_("gW2") && !blocked_(100, 47) && !X.look && !X.gateAnim; r.noHpLoss = e.hp === 50; r.gold = save.gold === gold0 + 160;
   window.playDialog = pd; save = JSON.parse(backup); persist(); loadMap_(save.explore.map, save.explore.x, save.explore.y, "down");
   const fail = Object.keys(r).filter(k => !r[k]), result = { fail, pass: !fail.length };
   console.log("puzzles", JSON.stringify(result)); return result;

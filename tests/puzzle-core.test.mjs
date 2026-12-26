@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { load } from "./load.mjs";
 
-const c = load("js/explore-data.js", "js/puzzle-core.js", "js/forest-data.js", "tests/forest-exports.js"), F = c.fx, N = 2000;
+const c = load("js/explore-data.js", "js/puzzle-core.js", "js/activity-core.js", "js/forest-data.js", "js/forest-extra.js", "tests/forest-exports.js"), F = c.fx, N = 2000;
 const plain = v => JSON.parse(JSON.stringify(v));
 
 test("fractions: 5 distinct values, denominators 2-8, not pre-sorted, one valid order", () => {

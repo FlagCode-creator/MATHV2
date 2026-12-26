@@ -11,16 +11,18 @@ function objsInit_(){
   X.objs=X.mapId==="forest"?FOREST_OBJS.slice():[];
   if(typeof secretObjs_==="function")X.objs.push(...secretObjs_(X.mapId));
   X.objAt={};X.solid={};X.passages=null;
+  if(X.mapId==="forest"&&typeof seenHere_==="function")seenHere_();
   X.objs.forEach(o=>{for(let i=0;i<(o.w||1);i++){X.objAt[(o.x+i)+","+o.y]=o;if(o.solid||OBJ_KINDS[o.k].solid&&OBJ_KINDS[o.k].solid(o))X.solid[(o.x+i)+","+o.y]=true}});
 }
 function objsUse_(tx,ty){const o=X.objAt&&X.objAt[tx+","+ty],k=o&&OBJ_KINDS[o.k];return k&&k.use?k.use(o):NO_HIT}
 function objsStep_(x,y){
+  if(X.mapId==="forest"&&typeof forestStep_==="function")forestStep_(x,y);   // เปิดแผนที่ + ชื่อรัง
   const o=X.objAt&&X.objAt[x+","+y],k=o&&OBJ_KINDS[o.k];
   if(!(o&&o.k==="mush"))X.safe={x,y};              // จุดที่จะเด้งกลับเมื่อเหยียบเห็ดผิด
   if(k&&k.step)k.step(o);
 }
 function objsDraw_(ents,c,camX,camY,now,vw,vh){
-  X.tags=[];
+  X.tags=[];X.tagHero=[X.p.fx*TS+8-camX,X.p.fy*TS+TS-camY];
   if(typeof secretsFrame_==="function")secretsFrame_(ents,c,camX,camY,now);
   (X.objs||[]).forEach(o=>{
     const k=OBJ_KINDS[o.k],x=(o.x+(o.w||1)/2)*TS-camX,y=(o.y+1)*TS-camY;
@@ -33,9 +35,11 @@ function tag_(x,y,text,o={}){X.tags.push({x,y,text,...o})}
 function objsTags_(c){
   if(!X.tags||!X.tags.length)return;
   c.save();c.textAlign="center";c.textBaseline="middle";
+  const pb=X.tagHero;   // กรอบตัวผู้เล่นบนจอ: ป้ายที่บังตัวผู้เล่นจะโปร่งแสง
   X.tags.forEach(t=>{
     const lines=[].concat(t.text),f=t.size||7,pie=t.pie?13:0;c.font=`600 ${f}px Kanit,sans-serif`;
     const w=Math.ceil(Math.max(...lines.map(l=>c.measureText(l).width)))+6+pie,h=lines.length*(f+1.5)+3,x=Math.round(t.x-w/2),y=Math.round(t.y-h);
+    c.globalAlpha=pb&&x<pb[0]+7&&x+w>pb[0]-7&&y<pb[1]-2&&y+h>pb[1]-20?0.4:1;
     c.fillStyle="#181425";c.fillRect(x-1,y,w+2,h);c.fillRect(x,y-1,w,h+2);c.fillStyle=t.bg||"#fff4dc";c.fillRect(x,y,w,h);
     if(t.pie){const [n,d]=t.pie,px=x+8,py=y+h/2,a=i=>-Math.PI/2+i*2*Math.PI/d;
       c.fillStyle="#fff";c.beginPath();c.arc(px,py,5,0,Math.PI*2);c.fill();
@@ -89,8 +93,9 @@ async function sealWon_(z){
   const o=FOREST_OBJS.find(o=>o.k==="pillar"&&o.z===z);X.busy=true;X.sealFx={z,t0:Infinity};
   if(all)X.gateAnim={gid:"gW2",t0:Infinity};
   await lookTo_(o.x,o.y);X.sealFx={z,t0:performance.now()};SFX.win();await sleep(1100);
-  if(all){await lookTo_(64,31);X.gateAnim={gid:"gW2",t0:performance.now()};SFX.levelUp();await sleep(1400);X.gateAnim=null;buildBase_()}
+  if(all){await lookTo_(100,47);X.gateAnim={gid:"gW2",t0:performance.now()};SFX.levelUp();await sleep(1400);X.gateAnim=null;buildBase_()}
   await lookTo_(X.p.fx,X.p.fy);X.look=null;X.sealFx=null;X.busy=false;updateExHud_();
+  await zoneFull_(z);
   if(all)await exSay_([kru_("excited","ผนึกครบทั้ง 4 ดวงแล้ว! ประตูลานต้นไม้ยักษ์ทางตะวันออกเปิดแล้ว เติม HP ให้พร้อมก่อนเข้าไปนะ")]);
 }
 async function lookTo_(fx,fy,ms=600){

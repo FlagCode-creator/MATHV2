@@ -2,7 +2,7 @@
    - ชาวบ้าน: Mana Seed Farmer (Seliel the Shaper) — ประกอบชั้นเสื้อผ้า + เปลี่ยนสีแล้ว เดินได้ 4 ทิศจริง
    - ไก่ ลูกเจี๊ยบ วัว: Farm RPG Tiny Asset Pack — เดินเล่นรอบ ๆ ไม่ขวางทาง */
 
-const PACK_IMG={},PACK_VER={field_mons:2};   // แก้ภาพไหน เพิ่มเลขของภาพนั้น
+const PACK_IMG={},PACK_VER={field_mons:3};   // แก้ภาพไหน เพิ่มเลขของภาพนั้น
 function packImg_(name){if(!PACK_IMG[name]){const i=new Image();i.src="assets/packs/"+name+".png?v="+(PACK_VER[name]||1);PACK_IMG[name]=i}return PACK_IMG[name]}
 
 /* ---- ชาวบ้าน Mana Seed: 15 ช่อง 64×64 — ยืน(ลง ขึ้น ขวา) · เดินลง×3 · เดินขึ้น×3 · เดินขวา×6 ---- */
@@ -96,20 +96,24 @@ const NIGHT_STATE={day:-1,gone:{}};   // ปีศาจที่ถูกปร
 // มอนสเตอร์ประจำทุ่ง 5 ชนิด + ป่า 4 ชนิด (field_mons.png สร้างจาก tools/make_sprites.py) · body = [ครึ่งกว้าง, สูง] ของตัว (px) ใช้คิดระยะโดนตี
 const FIELD_FRAMES={idle:4,walk:6,attack01:4,hurt:2,death:4},FIELD_COL={idle:0,walk:4,attack01:10,hurt:14,death:16};
 const FIELD_MON={fmA:{row:0,body:[10,15]},fmB:{row:1,body:[15,24]},fmC:{row:2,body:[7,19]},fmD:{row:3,body:[15,18]},fmE:{row:4,body:[11,17]},
-  fmF:{row:5,body:[9,17]},fmG:{row:6,body:[10,22]},fmH:{row:7,body:[9,18]},fmI:{row:8,body:[14,23]}};
-packImg_("field_mons");
+  fmF:{row:5,body:[9,17]},fmG:{row:6,body:[10,22]},fmH:{row:7,body:[9,18]},fmI:{row:8,body:[14,23]},
+  // ชนิดที่ 2 ของป่า · mb* = มินิบอส (mini_bosses.png ช่อง 72×60)
+  fmF2:{row:9,body:[8,17]},fmG2:{row:10,body:[10,15]},fmH2:{row:11,body:[8,19]},fmI2:{row:12,body:[7,23]},
+  mbF:{row:0,body:[25,43],mini:true},mbG:{row:1,body:[14,48],mini:true},mbH:{row:2,body:[18,38],mini:true},mbI:{row:3,body:[20,42],mini:true}};
+packImg_("field_mons");packImg_("mini_bosses");packImg_("folk");
 const monFrames_=kind=>FIELD_MON[kind]?FIELD_FRAMES:NIGHT_MON[kind].frames;
 const monKind_=m=>m.night||m.tiny;
 const monScale_=m=>m.tier===3&&!FIELD_MON[monKind_(m)]?1.3:1;
 function monBody_(m){const F=FIELD_MON[monKind_(m)],s=monScale_(m);return F?F.body:[7*s,18*s]}
-function tinyImg_(kind,anim){return FIELD_MON[kind]?packImg_("field_mons"):packImg_(kind+"_"+anim)}
+const monSheet_=kind=>packImg_(FIELD_MON[kind].mini?"mini_bosses":"field_mons");
+function tinyImg_(kind,anim){return FIELD_MON[kind]?monSheet_(kind):packImg_(kind+"_"+anim)}
 // จัดเฟรม 48×40 ของแผ่นรวมลงช่อง 100×100 แบบเดียวกับชุด Tiny RPG → ใช้โค้ดวาด/ฉากต่อสู้/สมุดมอนสเตอร์ร่วมกันได้
 const FIELD_SHEET={};
 function fieldMonSheet_(kind,anim){
   const key=kind+anim;if(FIELD_SHEET[key])return FIELD_SHEET[key];
-  const src=packImg_("field_mons");if(!src.complete||!src.naturalWidth)return {width:0};
+  const src=monSheet_(kind),[w,h,dx,dy]=FIELD_MON[kind].mini?[72,60,16,2]:[48,40,28,22];if(!src.complete||!src.naturalWidth)return {width:0};
   const n=FIELD_FRAMES[anim],cv=document.createElement("canvas");cv.width=n*100;cv.height=100;const c=cv.getContext("2d");
-  for(let i=0;i<n;i++)c.drawImage(src,(FIELD_COL[anim]+i)*48,FIELD_MON[kind].row*40,48,40,i*100+28,22,48,40);
+  for(let i=0;i<n;i++)c.drawImage(src,(FIELD_COL[anim]+i)*w,FIELD_MON[kind].row*h,w,h,i*100+dx,dy,w,h);
   return FIELD_SHEET[key]=cv;
 }
 // วาดบนแผนที่ (ขนาดจริง 1:1)
@@ -117,12 +121,13 @@ function drawTinyMon_(c,m,camX,camY,now){
   const kind=monKind_(m),F=monFrames_(kind),frozen=m.frozenUntil>now;
   const anim=m.anim&&F[m.anim]?m.anim:(m.t<1?"walk":"idle"),img=tinyTinted_(kind,anim,m.hue||0);if(!img.width&&!img.naturalWidth)return;
   const n=F[anim],body=monBody_(m),oneShot=anim==="hurt"||anim==="death"||anim==="attack01";
-  const f=frozen?0:oneShot?Math.min(n-1,Math.floor((now-(m.animAt||now))/100)):Math.floor(now/(anim==="walk"?90:140)+(m.x||0))%n;
+  const A=m.act,wind=A&&FOE[m.tiny]&&FOE[m.tiny].wind;   // กำลังออกท่า: ง้างค้างไว้ แล้วปล่อยตรงจังหวะที่โดนจริง
+  const f=frozen?0:A?(A.ms<wind*0.4?0:A.ms<wind?1:A.ms<wind+260?2:3):oneShot?Math.min(n-1,Math.floor((now-(m.animAt||now))/100)):Math.floor(now/(anim==="walk"?90:140)+(m.x||0))%n;
   const x=Math.round(m.fx*TS+8-camX),y=Math.round(m.fy*TS+TS-camY),s=monScale_(m);
   c.fillStyle="rgba(0,0,0,.3)";c.beginPath();c.ellipse(x,y-1,Math.min(12,body[0]),2.2*s,0,0,Math.PI*2);c.fill();
   // ปีศาจกลางคืน: แสงแดงเรือง ๆ ให้เห็นในความมืด
   if(m.night){c.globalCompositeOperation="lighter";const g=c.createRadialGradient(x,y-10,0,x,y-10,16);g.addColorStop(0,"rgba(255,60,60,.28)");g.addColorStop(1,"rgba(255,60,60,0)");c.fillStyle=g;c.fillRect(x-16,y-26,32,32);c.globalCompositeOperation="source-over"}
-  c.save();c.translate(x,y);c.scale(m.flip?-s:s,s);c.imageSmoothingEnabled=false;
+  c.save();c.translate(x,y);c.scale(m.flip?-s:s,s);c.imageSmoothingEnabled=false;if(A&&A.id==="blink"&&!A.fired)c.globalAlpha=Math.max(0.15,1-A.ms/wind);
   c.drawImage(img,f*100,0,100,100,-TINY_CX,-TINY_FOOT-1,100,100);
   if(m.flashUntil>now){c.globalCompositeOperation="lighter";c.globalAlpha=0.7;c.drawImage(img,f*100,0,100,100,-TINY_CX,-TINY_FOOT-1,100,100)}   // โดนตี → กะพริบขาว
   c.restore();

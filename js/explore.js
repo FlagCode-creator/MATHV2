@@ -27,11 +27,12 @@ async function enterExplore(){
     {mood:"explain",text:"ลากจอยด้านล่างซ้ายเพื่อเดิน กดปุ่ม A เพื่อคุย อ่านป้าย เปิดหีบ หรือโจมตีมอนสเตอร์ ปุ่มกลมสีม่วงคือสกิลประจำอาชีพ เลือกความยากแล้วตอบโจทย์ ยิ่งยากยิ่งแรง และทำลายเกราะได้ (บนคอม: ลูกศร/WASD เดิน · Space ฟัน/คุย · Z คุย · K สกิล)"},
     {mood:"remind",text:"ครูรออยู่ที่ลานน้ำพุกลางหมู่บ้าน มาคุยกับครูก่อนนะ แล้วครูจะบอกภารกิจแรกให้"}
   ]);
+  await forestHello_();
 }
 function showExplore_(){
   showScreen("explore");
   resizeExplore_();
-  updateExHud_();
+  updateExHud_();if(typeof miniMapShow_==="function")miniMapShow_();
   X.invulnUntil=performance.now()+1200;X.busy=false;
   if(!X.running){X.running=true;X.last=performance.now();requestAnimationFrame(exLoop_)}
 }
@@ -61,7 +62,9 @@ async function resumeExplore(){
   updateExHud_();
 }
 // จุดฟื้นเมื่อหมดแรง: ป่าและห้องลับ → หน้าป่า · ที่อื่น → หมู่บ้าน
-function homeSpawn_(mapId){const map=regionOf_(mapId).home;return {map,name:map==="forest"?"หน้าป่า":"หมู่บ้าน",...EXPLORE_MAPS[map].spawn}}
+function homeSpawn_(mapId){const map=regionOf_(mapId).home,f=map==="forest"&&typeof restFire_==="function"&&restFire_();
+  if(f)return {map,name:"กองไฟ"+f.name,x:f.x,y:f.y+1};   // กองไฟที่พักล่าสุด
+  return {map,name:map==="forest"?"หน้าป่า":"หมู่บ้าน",...EXPLORE_MAPS[map].spawn}}
 const bossDone_=()=>!!regionState_(save.explore,X.mapId).bossDone;
 function nextZoneName_(z){const i="ABCDE".indexOf(z);return i<4?ZONE_NAMES["ABCDE"[i+1]]:"ลานบอส"}
 function exitExploreToMap(){closeExMenu();stopExplore_();goMap()}
@@ -88,10 +91,11 @@ function loadMap_(mapId,x,y,dir){
   // เซฟที่มีตำแหน่งละเอียด (px,py) และยังอยู่ในช่องเดิม → วางตรงนั้น · เซฟเก่า/วาร์ป → กลางช่อง
   if(Number.isFinite(e.px)&&Number.isFinite(e.py)){const [tx,ty]=footTile_(e.px,e.py);
     if(tx===X.p.x&&ty===X.p.y){X.p.fx=e.px;X.p.fy=e.py}}
-  if(m.zones)m.zones.forEach(z=>z.monsters.forEach(([mx,my],i)=>{
+  if(m.zones)m.zones.forEach(z=>z.monsters.forEach(([mx,my,kind],i)=>{
     X.mons.push({id:z.id+i,stage:z.stage,x:mx,y:my,fx:mx,fy:my,t:1,zone:z,next:performance.now()+rng(600,2000),
-      tiny:"fm"+z.stage});
+      tiny:"fm"+z.stage+(kind||"")});
   }));
+  if(typeof spawnMinis_==="function")spawnMinis_();   // มินิบอสประจำรัง (ป่า)
   if(typeof objsInit_==="function")objsInit_();   // ปริศนาป่าและของซ่อน (วาดแยกจากพื้น)
   buildBase_();
   persist();
@@ -126,6 +130,7 @@ function baseKey_(){const e=save.explore;return [X.mapId,Object.keys(X.m.gates||
 const baseBytes_=v=>v.base.reduce((s,cv)=>s+cv.width*cv.height*4,0);
 function trimBaseCache_(){let sum=0;BASE_CACHE.forEach(v=>sum+=baseBytes_(v));for(const [k,v] of BASE_CACHE){if(sum<=BASE_CACHE_MAX||BASE_CACHE.size===1)break;sum-=baseBytes_(v);BASE_CACHE.delete(k)}}
 function buildBase_(){
+  if(bigMap_())return chunkReset_();
   const key=baseKey_(),hit=BASE_CACHE.get(key);
   if(hit){BASE_CACHE.delete(key);BASE_CACHE.set(key,hit);X.base=hit.base;X.houses=hit.houses;X.fountains=null;return}   // ใช้ล่าสุดอยู่ท้ายสุด
   const T=(x,y)=>tileAt_(x,y);
@@ -160,15 +165,62 @@ function buildBase_(){
   BASE_CACHE.set(key,{base:X.base,houses});trimBaseCache_();
   if(!farmReady_())whenFarmReady_(()=>{if(X)buildBase_()});
 }
+/* ---- แผนที่ใหญ่ (ป่า 144×96): วาดพื้นเป็นชิ้น 16×16 ช่องเฉพาะที่ใกล้จอ เก็บไว้ไม่เกิน CHUNK_MAX ชิ้น (แทนภาพใหญ่ 2 ผืน ≈ 28 MB) ---- */
+const CHUNK=16,CHUNK_MAX=40,CHUNKS=new Map();
+const bigMap_=()=>X.W*X.H>5000;
+// คีย์ของชิ้น = ตำแหน่ง + สถานะของประตู/หีบในชิ้นนั้น → เปิดหีบแล้ววาดใหม่เฉพาะชิ้นเดียว
+function chunkReset_(){
+  const st={},add=(x,y,v)=>{const k=Math.floor(x/CHUNK)+","+Math.floor(y/CHUNK);st[k]=(st[k]||"")+v},e=save.explore;
+  Object.entries(X.m.gates||{}).forEach(([gid,g])=>{if(gateOpen_(gid))g.cells.forEach(([x,y])=>add(x,y,"G"+x+y))});
+  (X.m.chests||[]).forEach(c=>{if(e.chests[c.id])add(c.x,c.y,c.id)});
+  X.chunkState=st;X.base=[true,true];X.houses=[];X.fountains=null;
+  if(!farmReady_())whenFarmReady_(()=>{if(X)buildBase_()});
+}
+function chunkAt_(cx,cy){
+  const key=chunkKey_(cx,cy);let k=CHUNKS.get(key);
+  if(k)CHUNKS.delete(key);
+  else{const J=X.chunkJob&&X.chunkJob.key===key?X.chunkJob:{it:paintChunk_(cx,cy)};let r;do{r=J.it.next()}while(!r.done);k=r.value;if(J===X.chunkJob)X.chunkJob=null}   // ยังวาดล่วงหน้าไม่เสร็จ → วาดต่อให้จบทันที
+  return chunkKeep_(key,k);
+}
+const chunkKey_=(cx,cy)=>[X.mapId,cx,cy,X.chunkState[cx+","+cy]||"",farmReady_()?1:0].join("|");
+function chunkKeep_(key,k){CHUNKS.set(key,k);while(CHUNKS.size>CHUNK_MAX)CHUNKS.delete(CHUNKS.keys().next().value);return k}
+// วาด 1 ชิ้นแบบแบ่งทำทีละแถว (yield) → เตรียมล่วงหน้าได้โดยไม่ทำให้เฟรมกระตุก
+function* paintChunk_(cx,cy){
+  const x0=cx*CHUNK,y0=cy*CHUNK,x1=Math.min(X.W,x0+CHUNK)-1,y1=Math.min(X.H,y0+CHUNK)-1,T=(x,y)=>tileAt_(x,y);
+  const buf=new PixBuf((x1-x0+1)*TS,(y1-y0+1)*TS,x0*TS,y0*TS);let wet=false;
+  const layer=function*(frame){
+    for(let y=y0;y<=y1;y++){INTERIOR_=false;CAVE_="";for(let x=x0;x<=x1;x++){const w=WATERY.has(T(x,y));if(w)wet=true;if(frame&&!w)continue;groundTheme_(themeAt_(X.mapId,x,y));paintGround_(buf,x,y,frame,T)}groundTheme_("");yield}
+    const cv=document.createElement("canvas");cv.width=buf.w;cv.height=buf.h;const c=cv.getContext("2d");c.imageSmoothingEnabled=false;c.putImageData(buf.img,0,0);c.translate(-x0*TS,-y0*TS);
+    for(let y=y0-1;y<=y1+1;y++)for(let x=x0-1;x<=x1+1;x++){
+      if(x<0||y<0||x>=X.W||y>=X.H)continue;const ch=T(x,y);
+      if(ch==="q"){c.drawImage(themed_("bush",Math.floor(hash2_(x,y,5)*2),themeAt_(X.mapId,x,y)),x*TS,y*TS);continue}
+      if(ch==="G")continue;
+      if(farmReady_()&&(ch==="c"||ch==="C")){c.drawImage(farmImg_("chest"),8,ch==="c"?3:19,16,16,x*TS,y*TS,16,16);continue}
+      const o=OBJ_OF[ch]&&spriteCanvas(OBJ_OF[ch]);if(o)c.drawImage(o,x*TS-1,y*TS-1);
+    }
+    if(farmReady_())paintForest_(c,x0-3,y0-3,x1+3,y1+3);
+    return cv;
+  };
+  const a=yield* layer(0);return [a,wet?yield* layer(1):a];
+}
+function drawChunks_(c,camX,camY,vw,vh){
+  const n=CHUNK*TS,mx=Math.ceil(X.W/CHUNK)-1,my=Math.ceil(X.H/CHUNK)-1,a=clamp(Math.floor(camX/n),0,mx),b=clamp(Math.floor((camX+vw-1)/n),0,mx),d=clamp(Math.floor(camY/n),0,my),e=clamp(Math.floor((camY+vh-1)/n),0,my);
+  for(let y=d;y<=e;y++)for(let x=a;x<=b;x++)c.drawImage(chunkAt_(x,y)[X.frame],x*n-camX,y*n-camY);
+  // เตรียมชิ้นรอบ ๆ ไว้ล่วงหน้า ใช้เวลาไม่เกิน 4 ms ต่อเฟรม → เดินไปถึงแล้วไม่กระตุก
+  if(!X.chunkJob)for(let y=Math.max(0,d-1);y<=Math.min(my,e+1)&&!X.chunkJob;y++)for(let x=Math.max(0,a-1);x<=Math.min(mx,b+1);x++){const key=chunkKey_(x,y);if(!CHUNKS.has(key)){X.chunkJob={key,it:paintChunk_(x,y)};break}}
+  const J=X.chunkJob;if(!J)return;
+  const t0=performance.now();let r;do{r=J.it.next()}while(!r.done&&performance.now()-t0<4);
+  if(r.done){chunkKeep_(J.key,r.value);X.chunkJob=null}
+}
 // ต้นไม้ที่ล้อมด้วยต้นไม้ทุกด้าน (กลางป่า/ขอบแผนที่) → ไม่ต้องวาดทั้งต้น
 function forestInner_(x,y){const t=(dx,dy)=>{const X2=x+dx,Y2=y+dy;return X2<0||Y2<0||X2>=X.W||Y2>=X.H||X.m.rows[Y2][X2]==="T"};
   return t(0,1)&&t(0,-1)&&t(1,0)&&t(-1,0)&&t(1,1)&&t(-1,1)}
 // พุ่มใบ (ยอดเมเปิลไม่มีลำต้น) ใช้แทรกตามขอบป่า
 function forestClump_(v){return v?mapleCrop_(71,13,20,23,true):mapleCrop_(90,0,50,34,false)}
 // พุ่มใบป่าทึบ: พื้นเขียวเข้ม + ยอดไม้ซ้อนกันแบบสุ่ม (ไม่เป็นแถว)
-function paintForest_(c){
+function paintForest_(c,ax=0,ay=0,bx=X.W-1,by=X.H-1){
   const maple=farmImg_("maple"),cells=[];
-  for(let y=0;y<X.H;y++)for(let x=0;x<X.W;x++)if(X.m.rows[y][x]==="T"&&forestInner_(x,y))cells.push([x,y]);
+  for(let y=Math.max(0,ay);y<=Math.min(X.H-1,by);y++)for(let x=Math.max(0,ax);x<=Math.min(X.W-1,bx);x++)if(X.m.rows[y][x]==="T"&&forestInner_(x,y))cells.push([x,y]);
   const th=(x,y)=>themeAt_(X.mapId,x,y);
   cells.forEach(([x,y])=>{c.fillStyle=(TREE_THEMES[th(x,y)]||{}).floor||"#2f6b3a";c.fillRect(x*TS,y*TS,TS,TS)});
   cells.forEach(([x,y])=>{c.fillStyle="rgba(20,50,30,.45)";c.fillRect(x*TS+Math.floor(hash2_(x,y,51)*10),y*TS+Math.floor(hash2_(x,y,52)*10),5,4)});
@@ -291,7 +343,7 @@ function warpTo_(w){
   const wrap=$("ex-wrap");wrap.classList.add("fade");
   X.busy=true;
   setTimeout(()=>{
-    try{loadMap_(w.to,w.tx,w.ty,w.dir||save.explore.dir);X.running=true;resizeExplore_();updateExHud_();X.invulnUntil=performance.now()+1000;checkZone_();playBgm(screenTrack_("explore"))}
+    try{loadMap_(w.to,w.tx,w.ty,w.dir||save.explore.dir);X.running=true;resizeExplore_();updateExHud_();miniMapShow_();X.invulnUntil=performance.now()+1000;checkZone_();playBgm(screenTrack_("explore"))}
     catch(err){reportError_(err,"warp")}
     finally{wrap.classList.remove("fade");if(X){X.busy=false;X.last=performance.now()}}
     if(X)forestHello_();
@@ -322,7 +374,7 @@ function drawExplore_(now){
   let camX=Math.round(eye.fx*TS+TS/2-vw/2),camY=Math.round(eye.fy*TS+TS/2-vh/2);
   camX=mw<=vw?Math.round((mw-vw)/2):clamp(camX,0,mw-vw);
   camY=mh+topPad<=vh?Math.round((mh-vh)/2)-topPad:clamp(camY,-topPad,mh-vh);
-  c.drawImage(X.base[X.frame],-camX,-camY);
+  if(bigMap_())drawChunks_(c,camX,camY,vw,vh);else c.drawImage(X.base[X.frame],-camX,-camY);
   const ents=[];
   // ต้นไม้ / เสาไฟ (วัตถุสูง) เฉพาะที่อยู่ในจอ
   const tx0=Math.max(0,Math.floor(camX/TS)-2),tx1=Math.min(X.W-1,Math.ceil((camX+vw)/TS)+2);
@@ -379,6 +431,8 @@ function drawExplore_(now){
     else drawSprite_(c,MONSTERS[m.stage].sprite,m.fx,m.fy,camX,camY,Math.floor(now/350+m.x)%2,m.flip);grassOver_(c,m.fx,m.fy,camX,camY,now)}}));
   const b=X.m.boss;
   if(typeof objsDraw_==="function")objsDraw_(ents,c,camX,camY,now,vw,vh);
+  if(typeof drawFoes_==="function")drawFoes_(ents,c,camX,camY,now);
+  if(typeof drawActs_==="function")drawActs_(ents,c,camX,camY,now);
   if(b&&!bossDone_())ents.push({y:b.y,draw:()=>{
     const art=customSpriteInfo(b.sprite);
     if(art){drawArt_(c,art,Math.min(BOSS_ART_H,BOSS_ART_W*art.h/art.w),b.x*TS+8-camX,b.y*TS+TS-camY,X.bossEnt||(X.bossEnt={x:b.x,y:b.y,t:1}),false,now,monStyle_(b.sprite));return}
@@ -393,6 +447,7 @@ function drawExplore_(now){
   ambientOver_(c,camX,camY,vw,vh,now,Math.min(60,now-(X.lastDraw||now)));X.lastDraw=now;
   if(typeof drawCombatOverlay_==="function")drawCombatOverlay_(c,camX,camY,now);
   if(typeof objsTags_==="function")objsTags_(c);
+  if(typeof miniMapDraw_==="function")miniMapDraw_(now);
   // ป้าย "!" เหนือครูแฟล็กเมื่อมีเรื่องสำคัญ
   const f=X.npcs.find(n=>n.id==="flag");
   if(f&&(!save.explore.talkedFlag||reportDue_())){
@@ -603,6 +658,7 @@ function forestObjective_(){
   if(!f.visited)return "ไปป่าเศษส่วน — ทางออกตะวันออกสุดของลานบอสในทุ่งหญ้า";
   if(left.length){
     const here=left.includes(X&&X.zone)?X.zone:null;   // อยู่ในโซนไหน บอกภารกิจของโซนนั้น
+    if(!here&&f.seals[X&&X.zone]){const t=zoneTasks_(e,X.zone);if(t.done<9)return `${ZONE_NAMES[X.zone]}: ทำแล้ว ${t.done}/9 อย่าง · ผนึก ${4-left.length}/4`}
     if(!here)return left.length===4?"ปลดผนึกป่าทั้ง 4 โซน เริ่มโซนไหนก่อนก็ได้":`ปลดผนึกแล้ว ${4-left.length}/4 เหลือ ${left.map(z=>TOPICS[z]).join(" · ")}`;
     return e.kills[here]<QUEST_KILLS?`${ZONE_NAMES[here]}: ปราบ${zoneMonName_(here)} ${e.kills[here]}/${QUEST_KILLS}`
       :{F:"เหยียบเห็ด 5 ดอก เรียงจากเศษส่วนน้อยไปมาก",G:"โยกคันโยกให้น้ำผึ้งรวมพอดีเป้า แล้วเปิดก๊อก",H:"เลือกร้านที่จ่ายจริงถูกที่สุด ให้ถูก 2 รอบติด",I:"ตักน้ำยาลงหม้อให้ตรงสูตร แล้วกดคน"}[here];
@@ -628,6 +684,7 @@ function openExMenu(){
     ${(save.items.potion||0)>0&&e.hp<effMaxHp()?`<button type="button" class="btn btn-lime btn-block" onclick="usePotionOnMap_()">🧪 ใช้ยาฟื้นพลัง (เหลือ ${save.items.potion}) · HP ${e.hp}/${effMaxHp()}</button>`:""}
     <div class="ex-menu-row"><button type="button" class="btn btn-ghost" onclick="openDaily_()">📜 ภารกิจรายวัน</button><button type="button" class="btn btn-ghost" onclick="openBook_()">📖 สมุดมอนสเตอร์</button>
       <button type="button" class="btn btn-ghost" onclick="openSecrets_()">🌟 สมุดของลับ</button><button type="button" class="btn btn-ghost" onclick="closeExMenu();stopExplore_();openHero('explore')">🧙 ตัวละคร</button></div>
+    ${e.forest.visited?`<button type="button" class="btn btn-ghost btn-block" onclick="openForestMap_()">🗺️ แผนที่และรายการของป่า</button>`:""}
     <button type="button" class="btn btn-lime btn-block" onclick="closeExMenu();stopExplore_();openSkills('explore')">🌳 ต้นไม้ทักษะ${pts?` (มีแต้ม ${pts})`:""}</button>
     <button type="button" class="btn btn-ghost btn-block" onclick="exitExploreToMap()">🗺️ ออกไปแผนที่โลก</button>
     <button type="button" class="btn btn-gold btn-block" onclick="closeExMenu()">▶ เล่นต่อ</button>`;
@@ -760,6 +817,7 @@ function interactAt_(tx,ty){
     if(door.inside)return enterDoor_(door);
     return exSay_([{sprite:save.avatar?"hero:"+heroKey(save.avatar):"npc_kid",name:save.name,text:door.text}]);
   }
+  if(typeof actDig_==="function"&&actDig_(tx,ty))return true;
   const t=tileAt_(tx,ty);
   if(t==="s"){const s=(X.m.signs||[]).find(s=>s.x===tx&&s.y===ty);if(s&&s.daily)return openDaily_();if(s&&s.travel)return openTravel_(s.travel);if(s)return exSay_([{sprite:"obj_sign",name:"ป้าย",text:s.text}])}
   if(t==="k"){const tb=(X.m.tablets||[]).find(s=>s.x===tx&&s.y===ty);if(tb){SFX.item();return exSay_([{sprite:"obj_tablet",name:`แผ่นหินสลัก (${tb.i+1}/3)`,text:`บนแผ่นหินสลักตัวเลขไว้ว่า "${e.puz.tablets[tb.i]}" — จดไว้ให้ดีนะ!`}])}}
@@ -878,9 +936,11 @@ async function openChest_(ch){
     if(ok){save.gold+=50;save.items.potion=(save.items.potion||0)+1;reward="ได้ 🪙 50 และ 🧪 ยาฟื้นพลัง"}
   }
   else if(ch.kind==="streak"||ch.kind==="gift"){reward=await secretChest_(ch);ok=!!reward}
+  else if(ch.z){reward=await zoneChest_(ch);ok=!!reward}
   if(!ok)return;
   e.chests[ch.id]=true;persist();buildBase_();SFX.coin();updateExHud_();
   await exSay_([{mood:"excited",text:`เปิดหีบสำเร็จ! ${reward}`}]);
+  if(ch.z)await zoneFull_(ch.z);
 }
 
 /* ====================================================================== */
@@ -933,18 +993,23 @@ const FOREST_REPORT_LINES=[
 const reportDue_=()=>{const e=save.explore;return e.bossDone&&!e.reported||e.forest.bossDone&&!e.forest.reported};
 // เข้าป่าครั้งแรก: ครูแนะนำกติกา และเปิดป้ายเดินทาง
 async function forestHello_(){
-  const f=save.explore.forest;if(X.mapId!=="forest"||f.visited)return;
-  f.visited=true;persist();updateExHud_();
+  const f=save.explore.forest;if(X.mapId!=="forest"||f.visited&&f.news)return;
+  const old=f.visited;f.visited=f.news=true;persist();updateExHud_();
+  if(old)return exSay_([   // ผู้เล่นที่เคยมาตอนป่ายังเล็ก
+    {mood:"excited",text:"ป่าเศษส่วนโตขึ้นแล้ว! ทุกโซนมีชาวป่า กิจกรรม หีบ และรังมินิบอสเพิ่มเข้ามา ผนึกกับเมล็ดทองที่เคยได้ยังอยู่ครบ"},
+    {mood:"remind",text:"แตะแผนที่ย่อมุมขวาเพื่อดูว่าโซนไหนยังเหลืออะไรให้ทำ และจุดกองไฟที่เจอไว้ จะได้พักกับเดินทางกลับมาเร็ว ๆ"}
+  ]);
   await exSay_([
-    {mood:"excited",text:"ถึงป่าเศษส่วนแล้ว! ที่นี่กว้างกว่าทุ่งหญ้าสองเท่า และเลือกได้เองว่าจะไปโซนไหนก่อน"},
+    {mood:"excited",text:"ถึงป่าเศษส่วนแล้ว! ที่นี่กว้างกว่าทุ่งหญ้าห้าเท่า และเลือกได้เองว่าจะไปโซนไหนก่อน"},
     {mood:"explain",text:`มี 4 โซนรอบลานกลางป่า ในแต่ละโซน ปราบมอนสเตอร์ ${QUEST_KILLS} ตัวก่อน แล้วปริศนาจะตื่นขึ้น แก้ได้ก็ได้ผนึก 1 ดวง`},
-    {mood:"remind",text:"ครบ 4 ดวง ประตูลานต้นไม้ยักษ์ทางตะวันออกจะเปิดเอง ป้ายเดินทางข้าง ๆ เธอใช้กลับหมู่บ้านได้ตลอดเลย"}
+    {mood:"remind",text:"ครบ 4 ดวง ประตูลานต้นไม้ยักษ์ทางตะวันออกจะเปิดเอง ป้ายเดินทางข้าง ๆ เธอใช้กลับหมู่บ้านได้ตลอดเลย"},
+    {mood:"happy",text:"ระหว่างทางมีชาวป่า กิจกรรม หีบ และมินิบอสให้ลองด้วย แตะแผนที่ย่อมุมขวาเพื่อดูรายการ เจอกองไฟแล้วอย่าลืมจุดไว้พักล่ะ"}
   ]);
 }
 // ป้ายเดินทางระหว่างหมู่บ้านกับหน้าป่า (ใช้ได้หลังเข้าป่าครั้งแรก)
 function openTravel_(to){
   if(!save.explore.forest.visited)return exSay_([{sprite:"obj_sign",name:"ป้ายเดินทาง",text:"\"→ ป่าเศษส่วน\" ตัวหนังสือยังจาง ๆ อยู่ ต้องเดินไปถึงป่าด้วยตัวเองก่อนสักครั้ง ป้ายนี้จึงจะใช้ได้"}]);
-  const m=EXPLORE_MAPS[to],at=to==="forest"?{tx:7,ty:31}:{tx:36,ty:11};
+  const m=EXPLORE_MAPS[to],at=to==="forest"?{tx:7,ty:47}:{tx:36,ty:11};
   return choose_({title:"🪧 ป้ายเดินทาง",text:`ไป${m.name}เลยไหม?`,options:[{label:`ไป${m.name}`,cls:"btn-lime",value:1}]}).then(v=>{if(v)warpTo_({to,...at,dir:"down"})});
 }
 // กล่องเลือก 1 อย่าง (เกมหยุดรอ) → คืนค่า value ของปุ่ม หรือ null เมื่อปิด · text เป็น HTML ได้เมื่อส่ง html

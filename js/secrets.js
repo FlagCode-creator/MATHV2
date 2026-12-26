@@ -44,10 +44,10 @@ async function crackRock_(o){
   dust_(o.x*TS+8,o.y*TS+10,8);SFX.hit&&SFX.hit();await getSeed_(o);
 }
 // โจทย์ระดับยาก 1 ข้อ: หมู่บ้าน/ทุ่ง = หัวข้อ A–E · ป่า = F–I · คืน true/false หรือ null เมื่อยังไม่พร้อม
-async function askSecret_(title,intro){
-  if(intro&&!await choose_({title,text:intro,options:[{label:"ลองตอบ (โจทย์ระดับยาก)",cls:"btn-lime",value:1}]}))return null;
-  const stage=pickOne(regionOf_(X.mapId).zones),L=SKILL_LEVELS[2];
-  const q=pickForLevel_(2,()=>makeQuestion({id:stage},skillSubFor_(2,stage,save.explore.kills[stage]||0,false)));
+async function askSecret_(title,intro,zone,lv=2){
+  if(intro&&!await choose_({title,text:intro,options:[{label:`ลองตอบ (โจทย์ระดับ${SKILL_LEVELS[lv].name})`,cls:"btn-lime",value:1}]}))return null;
+  const stage=zone||pickOne(regionOf_(X.mapId).zones),L=SKILL_LEVELS[lv];
+  const q=pickForLevel_(lv,()=>makeQuestion({id:stage},skillSubFor_(lv,stage,save.explore.kills[stage]||0,false)));
   const r=await askTimed_({title,text:q.text,answer:q.answer,options:q.options,seconds:L.seconds+bonusTime(),portrait:`<img class="pixelated" src="${mascotSrc("thinking")}" alt="">`});
   save.stats[r.ok?"correct":"wrong"]++;persist();return r.ok;
 }
@@ -128,7 +128,7 @@ OBJ_KINDS.fib={solid:()=>!secrets_().eggs.fib,flat:false,
   use(){if(secrets_().eggs.fib)return NO_HIT;fibStone_();return true}};
 async function fibStone_(){
   if(!await askNumber({title:"🗿 หินสลักลำดับ",text:"บนหินสลักว่า 1, 1, 2, 3, 5, ? ตัวเลขถัดไปคืออะไร",answer:8,hint:"ลองบวกสองตัวสุดท้ายเข้าด้วยกัน 1+1=2, 1+2=3, 2+3=5 แล้วตัวต่อไปล่ะ"}))return;
-  foundEgg_("fib");objsInit_();SFX.levelUp();dust_(86*TS+8,38*TS+12,10);
+  foundEgg_("fib");objsInit_();SFX.levelUp();dust_(106*TS+8,58*TS+12,10);
   await exSay_([kru_("excited","ครืด... หินเลื่อนออก มีทางลงไปข้างใต้! ลำดับแบบนี้ชื่อว่า \"ฟีโบนัชชี\" เจอได้ในเกสรดอกทานตะวันด้วยนะ")]);
 }
 

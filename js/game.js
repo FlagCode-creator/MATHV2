@@ -390,7 +390,7 @@ function questionTime_(q){
   return Math.max(10,Math.round(s));
 }
 function nextTurn_(){
-  if(B.over)return;
+  if(!B||B.over)return;
   const q=pickQuestion_();
   B.q=q;B.answered=false;B.hintStep=0;B.fiftyUsed=false;
   // บอสชาร์จพลังทุก ๆ 3 ข้อ (ข้อที่ 3, 6, 9, ...)
