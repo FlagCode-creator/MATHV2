@@ -117,7 +117,9 @@ OBJ_KINDS.deco={draw(c,x,y,o,now){
 /* ---------------- แผนที่: เปิดเผยทีละช่อง 8×8 ตามที่เดินผ่าน ---------------- */
 function seenHere_(){const f=fst_(),s=seenMark_(f.seen,X.p.x,X.p.y);if(s!==f.seen){f.seen=s;X.miniOld=true}}
 function forestStep_(x,y){
-  seenHere_();
+  seenHere_();denStep_(x,y);
+}
+function denStep_(x,y){   // เดินเข้ารังมินิบอส → ขึ้นชื่อ
   const z=(X.m.zones||[]).find(z=>z.den&&inZone_(z.den,x,y)),id=z?z.id:null;
   if(id!==(X.den||null)){X.den=id;if(id&&X.mons.some(m=>m.mini&&!m.dead&&m.stage===z.stage))showArea_("⚔️ รัง"+FOE["mb"+id].name)}
 }

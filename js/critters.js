@@ -35,7 +35,7 @@ const CRITTER_KIND={
 // ฝูงสัตว์ของแต่ละแผนที่: [ชนิด, x0, y0, x1, y1 (ช่อง), จำนวน]
 const CRITTER_SPAWN={
   village:[["chicken",28,16,37,21,2],["hen",28,16,37,21,1],["chick",28,16,37,21,3],["hen",3,7,10,10,1]],
-  field:[["cow",55,13,62,20,2],["chicken",43,2,46,10,1],["hen",43,2,46,10,1],["chick",43,2,46,10,2]]
+  field:[["cow",43,13,50,20,2],["chicken",43,2,46,10,1],["hen",43,2,46,10,1],["chick",43,2,46,10,2]]
 };
 function crittersInit_(){
   X.critters=[];X.critterMap=X.mapId;
@@ -99,19 +99,24 @@ const FIELD_MON={fmA:{row:0,body:[10,15]},fmB:{row:1,body:[15,24]},fmC:{row:2,bo
   fmF:{row:5,body:[9,17]},fmG:{row:6,body:[10,22]},fmH:{row:7,body:[9,18]},fmI:{row:8,body:[14,23]},
   // ชนิดที่ 2 ของป่า · mb* = มินิบอส (mini_bosses.png ช่อง 72×60)
   fmF2:{row:9,body:[8,17]},fmG2:{row:10,body:[10,15]},fmH2:{row:11,body:[8,19]},fmI2:{row:12,body:[7,23]},
-  mbF:{row:0,body:[25,43],mini:true},mbG:{row:1,body:[20,48],mini:true},mbH:{row:2,body:[22,38],mini:true},mbI:{row:3,body:[25,42],mini:true}};
-packImg_("field_mons");packImg_("mini_bosses");packImg_("folk");
+  mbF:{row:0,body:[25,43],mini:true},mbG:{row:1,body:[20,48],mini:true},mbH:{row:2,body:[22,38],mini:true},mbI:{row:3,body:[25,42],mini:true},
+  // มินิบอสทุ่ง (field_bosses.png) และราชาสไลม์ (king_slime.png) · cell = [กว้าง, สูง, กลางตัว x, เท้า y]
+  mbA:{row:0,body:[21,52],mini:true,sheet:"field_bosses",cell:[88,66,44,62]},mbB:{row:1,body:[31,48],mini:true,sheet:"field_bosses",cell:[88,66,44,62]},
+  mbC:{row:2,body:[22,52],mini:true,sheet:"field_bosses",cell:[88,66,44,62]},mbD:{row:3,body:[32,50],mini:true,sheet:"field_bosses",cell:[88,66,44,62]},
+  mbE:{row:4,body:[32,42],mini:true,sheet:"field_bosses",cell:[88,66,44,62]},king:{row:0,body:[30,62],mini:true,sheet:"king_slime",cell:[96,84,48,80]}};
+const monCell_=kind=>FIELD_MON[kind].cell||(FIELD_MON[kind].mini?[72,60,36,56]:[48,40,24,36]);
+packImg_("field_mons");packImg_("mini_bosses");packImg_("field_bosses");packImg_("king_slime");packImg_("folk");
 const monFrames_=kind=>FIELD_MON[kind]?FIELD_FRAMES:NIGHT_MON[kind].frames;
 const monKind_=m=>m.night||m.tiny;
 const monScale_=m=>m.tier===3&&!FIELD_MON[monKind_(m)]?1.3:1;
 function monBody_(m){const F=FIELD_MON[monKind_(m)],s=monScale_(m);return F?F.body:[7*s,18*s]}
-const monSheet_=kind=>packImg_(FIELD_MON[kind].mini?"mini_bosses":"field_mons");
+const monSheet_=kind=>packImg_(FIELD_MON[kind].sheet||(FIELD_MON[kind].mini?"mini_bosses":"field_mons"));
 function tinyImg_(kind,anim){return FIELD_MON[kind]?monSheet_(kind):packImg_(kind+"_"+anim)}
 // จัดเฟรม 48×40 ของแผ่นรวมลงช่อง 100×100 แบบเดียวกับชุด Tiny RPG → ใช้โค้ดวาด/ฉากต่อสู้/สมุดมอนสเตอร์ร่วมกันได้
 const FIELD_SHEET={};
 function fieldMonSheet_(kind,anim){
   const key=kind+anim;if(FIELD_SHEET[key])return FIELD_SHEET[key];
-  const src=monSheet_(kind),[w,h,dx,dy]=FIELD_MON[kind].mini?[72,60,16,2]:[48,40,28,22];if(!src.complete||!src.naturalWidth)return {width:0};
+  const src=monSheet_(kind),[w,h,cx,ft]=monCell_(kind),dx=52-cx,dy=58-ft;if(!src.complete||!src.naturalWidth)return {width:0};
   const n=FIELD_FRAMES[anim],cv=document.createElement("canvas");cv.width=n*100;cv.height=100;const c=cv.getContext("2d");
   for(let i=0;i<n;i++)c.drawImage(src,(FIELD_COL[anim]+i)*w,FIELD_MON[kind].row*h,w,h,i*100+dx,dy,w,h);
   return FIELD_SHEET[key]=cv;
@@ -126,7 +131,7 @@ function updateNightMons_(now){
     const e=save.explore,zs=X.m.zones.filter((z,i)=>i===0||Object.values(e.open||{}).filter(Boolean).length>=i);   // ทุ่งที่ไปถึงแล้ว
     ["demon","blood"].filter(k=>!NIGHT_STATE.gone[k]).forEach(kind=>{const z=zs[Math.min(zs.length-1,Math.floor(Math.random()*zs.length))];
       for(let tries=0;tries<30;tries++){const x=z.x0+Math.floor(Math.random()*(z.x1-z.x0+1)),y=z.y0+Math.floor(Math.random()*(z.y1-z.y0+1));
-        if(!blocked_(x,y)&&!monAt_(x,y)&&Math.abs(x-X.p.x)+Math.abs(y-X.p.y)>5){X.mons.push({id:"night_"+kind,night:kind,stage:z.stage,x,y,fx:x,fy:y,t:1,zone:z,next:now+rng(400,1200)});dust_(x*TS+8,y*TS+TS,4);break}}});
+        if(!blocked_(x,y)&&!monAt_(x,y)&&!quietAt_(x,y)&&Math.abs(x-X.p.x)+Math.abs(y-X.p.y)>5){X.mons.push({id:"night_"+kind,night:kind,stage:z.stage,x,y,fx:x,fy:y,t:1,zone:z,next:now+rng(400,1200)});dust_(x*TS+8,y*TS+TS,4);break}}});
   }
   if(!night){if(has){X.mons.filter(m=>m.night).forEach(m=>dust_(m.x*TS+8,m.y*TS+TS,5));X.mons=X.mons.filter(m=>!m.night)}X.nightSpawned=false}
 }

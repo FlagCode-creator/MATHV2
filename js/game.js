@@ -697,7 +697,7 @@ function renderShop_(){
   $("shop-gold").textContent=save.gold;
   $("shop-list").innerHTML=ITEM_ORDER.map(k=>{
     const it=ITEMS[k],n=save.items[k]||0,can=save.gold>=it.price&&n<ITEM_MAX;
-    return `<div class="panel shop-item"><span class="ic">${it.icon}</span><div class="info"><b>${esc(it.name)}</b><small>${esc(it.desc)}</small><div class="own">มีอยู่ ${n}/${ITEM_MAX}</div></div>
+    return `<div class="panel shop-item"><span class="ic">${it.icon}</span><div class="info"><b>${esc(it.name)}</b><small>${esc(it.desc)}</small><div class="own">มีอยู่ ${n}${n<ITEM_MAX?"/"+ITEM_MAX:" · เต็มแล้ว"}</div></div>
       <button type="button" class="btn btn-gold btn-small" ${can?"":"disabled"} onclick="buyItem('${k}')">🪙 ${it.price}</button></div>`;
   }).join("");
 }

@@ -7,7 +7,7 @@ const SKILL_CD_OK=2000,SKILL_CD_BAD=5000,CHEST_DY=9;   // CHEST_DY = ควา�
 /* ---------------- กระสุน ---------------- */
 const SHOT_R={orb:4,water:4,star:4,arrow:3,bolt:3,wave:13};   // wave ใช้ค่านี้กับวัตถุปริศนาเท่านั้น (โดนมอนดูที่ WAVE_EDGE)
 // มอนที่ยิงโดนได้ = อยู่ในทุ่งเดียวกับผู้เล่น (กันยิงข้ามแม่น้ำ/ประตูไปทุ่งที่ยังไม่เปิด)
-function targetable_(m){const p=X.p;return !m.dead&&(inZone_(m.zone,p.x,p.y)||!(X.m.zones||[]).some(z=>inZone_(z,p.x,p.y)))}   // ยืนนอกทุ่ง (บนทางเชื่อม) → โดนได้ทุกตัวที่อยู่ใกล้
+function targetable_(m){const p=X.p;return !m.dead&&!airborne_(m)&&(inZone_(m.zone,p.x,p.y)||!(X.m.zones||[]).some(z=>inZone_(z,p.x,p.y)))}   // ยืนนอกทุ่ง (บนทางเชื่อม) → โดนได้ทุกตัวที่อยู่ใกล้
 function shotTargets_(){return X.mons.filter(targetable_)}
 function monMid_(m){const [mx,my]=footPx_(m.fx,m.fy);return {x:mx,y:my-monBody_(m)[1]/2}}
 function addShot_(kind,ox,oy,[dx,dy],o){
@@ -71,7 +71,8 @@ function skillTarget_(S){
   const [px,py]=footPx_(X.p.fx,X.p.fy);let best=null,bd=Infinity;
   X.mons.forEach(m=>{if(!targetable_(m))return;const [mx,my]=footPx_(m.fx,m.fy),dx=mx-px,dy=my-py,d=Math.hypot(dx,dy);
     if(SELF_SKILL.has(S.type)?!inBlast_(dx,dy,S.radius*TS,monBody_(m)[0]):d>S.range*TS)return;
-    if(d>=bd||LINE_SKILL.has(S.type)&&!clearLine_(m)||S.type==="dash"&&!dashReaches_(m))return;bd=d;best=m});
+    const w=m.mini&&m.armor>0?d-1e4:d;   // มินิบอสที่กางเกราะอยู่ มาก่อนตัวอื่นเสมอ
+    if(w>=bd||LINE_SKILL.has(S.type)&&!clearLine_(m)||S.type==="dash"&&!dashReaches_(m))return;bd=w;best=m});
   return best;
 }
 // ลองเดินเส้นทางพุ่งทีละ 4 px (ชนกำแพง/ประตูแล้วหยุด) → คืนตำแหน่งปลายทางและจุดที่ผ่าน
@@ -97,7 +98,7 @@ async function useSkill_(){
   if(!target){toast(`${kit.skill.icon} ไม่มีมอนสเตอร์อยู่ใกล้ ๆ`);return}
   const level=await askLevel_(kit,target);
   if(level==null||!X)return;
-  const L=SKILL_LEVELS[level],stage=target.stage,sub=skillSubFor_(level,stage,save.explore.kills[stage],!!target.night);
+  const L=SKILL_LEVELS[level],stage=target.king?pickOne([..."ABCDE"]):target.stage,sub=skillSubFor_(level,stage,save.explore.kills[stage],!!target.night);
   const q=pickForLevel_(level,()=>makeQuestion({id:stage},sub));
   const res=await askTimed_({title:`${kit.skill.icon} ${kit.skill.name} · ${L.name}`,text:q.text,answer:q.answer,options:q.options,seconds:L.seconds+bonusTime(),portrait:heroImg(save.avatar,72)});
   if(!X)return;
@@ -133,6 +134,7 @@ function castSkill_(kit,level,target,now){
   const S=kit.skill,L=SKILL_LEVELS[level],p=X.p,streak=X.skillStreak||0,dmg=dmgOut_(kitSkillDmg_(kit,level,effAtk(),streak));
   X.skillStreak=streak+1;X.skillReadyAt=now+SKILL_CD_OK;X.skillCdMs=SKILL_CD_OK;
   if(target.dead||!X.mons.includes(target))target=skillTarget_(S)||target;
+  if(target.mini){if(!airborne_(target))target.act=null;target.cool=Math.max(target.cool||0,1000)}   // ตอบถูกแล้วมินิบอสชะงัก ท่าจึงไม่พลาดเพราะมันกระโดดหนี
   const [px,py]=footPx_(p.fx,p.fy),[tx,ty]=footPx_(target.fx,target.fy),layers=L.armor+(S.extraArmor||0);
   const dx=tx-px,dy=ty-py,len=Math.hypot(dx,dy)||1,dir=[dx/len,dy/len];
   const q=monMid_(target),al=Math.hypot(q.x-px,q.y-py+CHEST_DY)||1,aim=[(q.x-px)/al,(q.y-py+CHEST_DY)/al];   // ยิงไปกลางตัวที่วาด (ตัวที่บินอยู่สูงกว่าเท้า)

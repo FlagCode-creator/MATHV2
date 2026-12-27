@@ -8,7 +8,7 @@ const puzOn_=z=>(save.explore.kills[z]||0)>=QUEST_KILLS&&!sealed_(z);
 
 /* ---------------- รายการวัตถุของแผนที่ปัจจุบัน ---------------- */
 function objsInit_(){
-  X.objs=X.mapId==="forest"?FOREST_OBJS.slice():[];
+  X.objs=X.mapId==="forest"?FOREST_OBJS.slice():X.mapId==="field"?FIELD_OBJS.slice():[];
   if(typeof secretObjs_==="function")X.objs.push(...secretObjs_(X.mapId));
   X.objAt={};X.solid={};X.passages=null;
   if(X.mapId==="forest"&&typeof seenHere_==="function")seenHere_();
@@ -16,6 +16,7 @@ function objsInit_(){
 }
 function objsUse_(tx,ty){const o=X.objAt&&X.objAt[tx+","+ty],k=o&&OBJ_KINDS[o.k];return k&&k.use?k.use(o):NO_HIT}
 function objsStep_(x,y){
+  if(X.mapId==="field")denStep_(x,y);
   if(X.mapId==="forest"&&typeof forestStep_==="function")forestStep_(x,y);   // เปิดแผนที่ + ชื่อรัง
   const o=X.objAt&&X.objAt[x+","+y],k=o&&OBJ_KINDS[o.k];
   if(!(o&&o.k==="mush"))X.safe={x,y};              // จุดที่จะเด้งกลับเมื่อเหยียบเห็ดผิด

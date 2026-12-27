@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <!-- ?v= คือเลขเวอร์ชันไฟล์: service worker ของเว็บหลักแคชไฟล์ .css/.js แบบ cache-first
      แก้ไฟล์ไหนแล้วให้เพิ่มเลข ?v= ของไฟล์นั้น ผู้เล่นจะได้โหลดไฟล์ใหม่ทันที -->
-<link rel="stylesheet" href="css/game.css?v=30">
+<link rel="stylesheet" href="css/game.css?v=31">
 </head>
 <body>
 <div id="app" class="assets-loading">
@@ -234,6 +234,7 @@
     </div>
    </div>
    <div id="ex-quest" class="ex-quest"></div>
+   <div id="ex-king" class="ex-king hidden"><b>👑 ราชาสไลม์ตัวเลข</b><span id="ex-king-ar"></span><div class="kbar"><i id="ex-king-hp"></i><u style="left:25%"></u><u style="left:50%"></u><u style="left:75%"></u></div></div>
    <div id="ex-area" class="ex-area"></div>
    <div id="ex-stick-zone" class="ex-stick-zone" aria-label="จอยสติ๊กสำหรับเดิน">
     <div id="ex-stick" class="ex-stick"><div id="ex-knob" class="ex-knob"></div></div>
@@ -302,30 +303,31 @@
 <script src="js/icons.js?v=2"></script>
 <script src="js/items-core.js?v=1"></script>
 <script src="js/skills.js?v=3"></script>
-<script src="js/explore-data.js?v=13"></script>
-<script src="js/puzzle-core.js?v=2"></script>
+<script src="js/explore-data.js?v=14"></script>
+<script src="js/puzzle-core.js?v=3"></script>
 <script src="js/activity-core.js?v=1"></script>
 <script src="js/forest-data.js?v=2"></script>
 <script src="js/forest-extra.js?v=1"></script>
-<script src="js/explore.js?v=52"></script>
+<script src="js/explore.js?v=53"></script>
 <script src="js/combat-core.js?v=9"></script>
 <script src="js/hero-kit.js?v=3"></script>
-<script src="js/combat.js?v=18"></script>
-<script src="js/hero-moves.js?v=7"></script>
-<script src="js/foes.js?v=4"></script>
+<script src="js/combat.js?v=19"></script>
+<script src="js/hero-moves.js?v=8"></script>
+<script src="js/foes.js?v=5"></script>
 <script src="js/ambient.js?v=8"></script>
-<script src="js/motion.js?v=2"></script>
-<script src="js/critters.js?v=18"></script>
+<script src="js/motion.js?v=3"></script>
+<script src="js/critters.js?v=19"></script>
 <script src="js/interiors.js?v=2"></script>
 <script src="js/items.js?v=1"></script>
-<script src="js/life.js?v=4"></script>
+<script src="js/life.js?v=5"></script>
 <script src="js/data.js?v=4"></script>
 <script src="js/save.js?v=3"></script>
 <script src="js/audio.js?v=5"></script>
-<script src="js/puzzles.js?v=4"></script>
+<script src="js/puzzles.js?v=5"></script>
+<script src="js/field-boss.js?v=1"></script>
 <script src="js/secrets.js?v=3"></script>
 <script src="js/activities.js?v=2"></script>
-<script src="js/forest-life.js?v=1"></script>
-<script src="js/game.js?v=32"></script>
+<script src="js/forest-life.js?v=2"></script>
+<script src="js/game.js?v=33"></script>
 </body>
 </html>

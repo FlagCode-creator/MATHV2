@@ -96,7 +96,7 @@ function drawSlash_(c,x,y,face,t,hitAt,reach,[core,edge]){
 }
 
 /* ---------------- มอนสเตอร์: กระโดด · บิน · เดิน ---------------- */
-const MON_GAIT={fmA:"hop",fmC:"hop",fmF:"hop",fmF2:"hop",mbF:"hop",fmB:"fly",fmG:"fly",fmI:"fly",fmI2:"fly",mbG:"fly",mbI:"fly"};
+const MON_GAIT={fmA:"hop",fmC:"hop",fmF:"hop",fmF2:"hop",mbF:"hop",fmB:"fly",fmG:"fly",fmI:"fly",fmI2:"fly",mbG:"fly",mbI:"fly",mbA:"hop",mbC:"hop",king:"hop",mbB:"fly"};
 const gait_=m=>MON_GAIT[m.tiny]||"walk",hopMs_=m=>m.mini?640:m.tiny==="fmC"?380:450;
 // ความเร็วตามจังหวะกระโดด: แตะพื้นแทบหยุด ลอยแล้วพุ่ง (เฉลี่ยเท่าเดิม)
 const hopPace_=ph=>ph<0.22?0.2:1.2256;
@@ -104,8 +104,8 @@ const hopH_=ph=>{const k=k01_(ph,0.22,1);return 4*k*(1-k)};
 const STRIP_={};
 function monStrip_(kind){
   if(STRIP_[kind])return STRIP_[kind];const F=FIELD_MON[kind],im=monSheet_(kind);if(!im.complete||!im.naturalWidth)return null;
-  const [w,h,cx,foot]=F.mini?[72,60,36,56]:[48,40,24,36],cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=h;cv.getContext("2d").drawImage(im,0,-F.row*h);
-  return STRIP_[kind]={u:up_(cv,F.mini?3:4),w,h,cx,foot};
+  const [w,h,cx,foot]=monCell_(kind),cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=h;cv.getContext("2d").drawImage(im,0,-F.row*h);
+  return STRIP_[kind]={u:up_(cv,F.sheet?2:F.mini?3:4),w,h,cx,foot};
 }
 function drawTinyMon_(c,m,camX,camY,now){
   const kind=monKind_(m),F=monFrames_(kind),field=!!FIELD_MON[kind],frozen=m.frozenUntil>now,g=gait_(m),seed=(m.hx||m.x||0)*1.7;
@@ -120,7 +120,7 @@ function drawTinyMon_(c,m,camX,camY,now){
   else if(A){
     f=A.ms<wind*0.35?0:A.ms<wind?1:A.ms<wind+260?2:3;const k=A.ms/wind;
     if(k<1){sy-=0.17*ease_.out(k);if(k>0.6)dx=Math.sin(now/17)*0.9*(k-0.6)/0.4;if(A.id==="blink")alpha=Math.max(0.12,1-k)}
-    else{if(!A.popped){A.popped=true;kick_(m,7)}if(A.id==="dash"&&A.left>0){sx=1.18;sy-=0.12}}
+    else{if(!A.popped){A.popped=true;kick_(m,7)}if(A.id==="dash"&&A.left>0){sx=1.18;sy-=0.12}if(A.air){f=2;sy+=0.1}}
   }else if(anim==="hurt")f=Math.min(1,Math.floor(since/170));
   else if(anim==="attack01")f=Math.min(F.attack01-1,Math.floor(since/100));
   else if(field&&g==="hop"){anim="idle";f=0}
@@ -134,8 +134,9 @@ function drawTinyMon_(c,m,camX,camY,now){
     }else if(g==="fly"){lift=2.2*Math.sin(now/290+seed);rot+=0.09*s.amt;sy+=0.02*Math.sin(now/145+seed)}
     else{s.ph=(s.ph+s.dt*(m.mini?2.4:3.4)*s.amt)%1;lift=Math.abs(Math.sin(s.ph*Math.PI*2))*1.1*s.amt;rot+=0.05*Math.sin(s.ph*Math.PI*2)*s.amt;sy+=0.028*Math.sin(now/360+seed)*(1-s.amt)}
   }
-  const body=monBody_(m),x=snap_(m.fx*TS+8-camX),y=snap_(m.fy*TS+TS-camY),sh=clamp(1-lift*0.035,0.5,1.1)*(dead?Math.max(0,sx):1);
-  c.fillStyle="rgba(0,0,0,.28)";c.beginPath();c.ellipse(x,y-1,Math.min(m.mini?20:12,body[0])*sh,2.4*base*sh*(m.mini?1.5:1),0,0,Math.PI*2);c.fill();
+  if(A&&A.lift)lift+=A.lift;
+  const body=monBody_(m),x=snap_(m.fx*TS+8-camX),y=snap_(m.fy*TS+TS-camY),sh=clamp(1-lift*(m.mini?0.012:0.035),0.5,1.1)*(dead?Math.max(0,sx):1);
+  c.fillStyle="rgba(0,0,0,.28)";c.beginPath();c.ellipse(x,y-1,Math.min(m.king?30:m.mini?20:12,body[0])*sh,2.4*base*sh*(m.mini?1.5:1),0,0,Math.PI*2);c.fill();
   if(m.night){c.globalCompositeOperation="lighter";const q=c.createRadialGradient(x,y-10,0,x,y-10,18);q.addColorStop(0,`rgba(255,60,60,${0.26+0.06*Math.sin(now/260)})`);q.addColorStop(1,"rgba(255,60,60,0)");c.fillStyle=q;c.fillRect(x-18,y-28,36,36);c.globalCompositeOperation="source-over"}
   const S=field?monStrip_(kind):null,img=field?null:tinyTinted_(kind,anim,m.hue||0);if(field?!S:!(img.width||img.naturalWidth))return;
   c.save();c.globalAlpha=alpha;c.translate(x+dx,y-lift);c.scale(flipX_(s)*base,base);c.rotate(m.flip?-rot:rot);c.scale(sx*(2-Math.max(0.5,Math.min(1.5,sy))||1),Math.max(0.05,sy));

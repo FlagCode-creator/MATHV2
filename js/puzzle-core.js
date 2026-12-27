@@ -77,7 +77,7 @@ const allSeals_=seals=>FOREST_ZONES.every(z=>seals&&seals[z]);
 // เติมช่องที่เซฟเก่าไม่มี โดยไม่แตะค่าที่มีอยู่แล้ว (เรียกได้ซ้ำ)
 function fillExplore_(e,rand=Math.random){
   const dflt=(o,k,v)=>{if(o[k]==null)o[k]=v};
-  dflt(e,"kills",{});dflt(e,"armorKills",{});dflt(e,"open",{});dflt(e,"chests",{});
+  dflt(e,"kills",{});dflt(e,"armorKills",{});dflt(e,"open",{});dflt(e,"chests",{});dflt(e,"mini",{});
   [..."ABCDE",...FOREST_ZONES].forEach(z=>{dflt(e.kills,z,0);dflt(e.armorKills,z,0)});
   dflt(e,"forest",{});const f=e.forest;
   dflt(f,"visited",false);dflt(f,"bossDone",false);dflt(f,"reported",false);dflt(f,"seals",{});dflt(f,"puz",{});

@@ -9,7 +9,8 @@
   const put = (x, y) => { X.p.fx = x; X.p.fy = y; const [tx, ty] = footTile_(x, y); X.p.x = tx; X.p.y = ty; };
   if (!save) { continueLast(); await sleep(600); await skipDlg(); }
   const backup = JSON.stringify(save); enterExplore(); await sleep(800); await skipDlg();
-  save.explore.bossDone = false; loadMap_("field", 100, 11, "right"); X.busy = false; X.mons = [];
+  const F = save.explore.forest; F.bossDone = false; FOREST_ZONES.forEach(z => F.seals[z] = 1); save.explore.open.gW2 = true;   // ราชาสไลม์สู้บนแผนที่แล้ว → ทดสอบกับต้นไม้ยักษ์
+  const fb = EXPLORE_MAPS.forest.boss; loadMap_("forest", fb.x - 6, fb.y, "right"); X.busy = false; X.mons = [];
   const b = X.m.boss; let calls = 0; const orig = startBossBattle_;
   window.startBossBattle_ = function () { calls++; return orig.apply(this, arguments); };
   put(b.x - 3, b.y); step(2);              // เดินเข้าหาบอสจากข้างนอก (ไม่ใช่โหลดมาทับตัวบอส)

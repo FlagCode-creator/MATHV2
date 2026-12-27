@@ -97,7 +97,8 @@ function loadMap_(mapId,x,y,dir){
     X.mons.push({id:z.id+i,stage:z.stage,x:mx,y:my,fx:mx,fy:my,t:1,zone:z,next:performance.now()+rng(600,2000),
       tiny:"fm"+z.stage+(kind||"")});
   }));
-  if(typeof spawnMinis_==="function")spawnMinis_();   // มินิบอสประจำรัง (ป่า)
+  if(typeof spawnMinis_==="function")spawnMinis_();   // มินิบอสประจำรัง
+  if(typeof spawnKing_==="function")spawnKing_();
   if(typeof objsInit_==="function")objsInit_();   // ปริศนาป่าและของซ่อน (วาดแยกจากพื้น)
   buildBase_();
   persist();
@@ -119,7 +120,7 @@ const inZone_=(z,x,y)=>x>=z.x0&&x<=z.x1&&y>=z.y0&&y<=z.y1;
 function blocked_(x,y){const t=tileAt_(x,y);return TILE_BLOCK.has(t)||t==="C"||!!(X.propCells&&X.propCells[x+","+y])||!!(X.solid&&X.solid[x+","+y])}
 function npcAt_(x,y){return X.npcs.find(n=>n.x===x&&n.y===y)}
 function monAt_(x,y){return X.mons.find(m=>m.x===x&&m.y===y)}
-function bossAt_(x,y){const b=X.m.boss;return b&&!bossDone_()&&b.x===x&&b.y===y?b:null}
+function bossAt_(x,y){const b=X.m.boss;return b&&!b.king&&!bossDone_()&&b.x===x&&b.y===y?b:null}
 
 /* ====================================================================== */
 /* วาดพื้นแผนที่ (ทำครั้งเดียวต่อสถานะ เก็บไว้ 2 เฟรมสำหรับน้ำกระเพื่อม)            */
@@ -439,10 +440,11 @@ function drawExplore_(now){
     else drawSprite_(c,MONSTERS[m.stage].sprite,m.fx,m.fy,camX,camY,Math.floor(now/350+m.x)%2,m.flip);grassOver_(c,m.fx,m.fy,camX,camY,now)}}));
   const b=X.m.boss;
   if(typeof objsDraw_==="function")objsDraw_(ents,c,camX,camY,now,vw,vh);
+  if(typeof drawDens_==="function")drawDens_(ents,c,camX,camY,vw,vh);
   if(typeof drawFoes_==="function")drawFoes_(ents,c,camX,camY,now);
   if(X.rings&&X.rings.length){X.rings=X.rings.filter(q=>now-q.t0<q.ms);X.rings.forEach(q=>ents.push({y:-0.5,draw:()=>drawRing_(c,q,camX,camY,now)}))}   // วงเวทอยู่บนพื้น ไม่บังตัวละคร
   if(typeof drawActs_==="function")drawActs_(ents,c,camX,camY,now);
-  if(b&&!bossDone_())ents.push({y:b.y,draw:()=>{
+  if(b&&!b.king&&!bossDone_())ents.push({y:b.y,draw:()=>{
     const art=customSpriteInfo(b.sprite);
     if(art){drawArt_(c,art,Math.min(BOSS_ART_H,BOSS_ART_W*art.h/art.w),b.x*TS+8-camX,b.y*TS+TS-camY,X.bossEnt||(X.bossEnt={x:b.x,y:b.y,t:1}),false,now,monStyle_(b.sprite));return}
     const cv2=spriteCanvas(b.sprite);c.drawImage(cv2,snap_(b.x*TS+8-cv2.width/2-camX),snap_(b.y*TS+TS-cv2.height-camY+(Math.floor(now/400)%2)))}});
@@ -680,9 +682,9 @@ function forestObjective_(){
 }
 function questChips_(){
   const e=save.explore,armor=z=>gateNeedsArmor_(z)?` 🛡️${Math.min((e.armorKills||{})[z]||0,1)}/1`:"";
-  const row=(zs,done)=>zs.map(z=>`${ZONE_NAMES[z]} ${done(z)?"✅":`${Math.min(e.kills[z],QUEST_KILLS)}/${QUEST_KILLS}${armor(z)}`}`).join(" · ");
+  const row=(zs,done)=>zs.map(z=>`${ZONE_NAMES[z]} ${done(z)?"✅":`${Math.min(e.kills[z],QUEST_KILLS)}/${QUEST_KILLS}${armor(z)}`}`).join(" · "),minis=` · ⚔️ มินิบอส ${Object.keys(e.mini).filter(z=>e.mini[z]).length}/5`;
   const field=row(REGIONS[0].zones,z=>e.open[EXPLORE_MAPS.field.zones.find(q=>q.id===z).gate]);
-  return e.forest.visited?`<b>ทุ่งหญ้า</b> ${field}<br><b>ป่าเศษส่วน</b> ${row(FOREST_ZONES,z=>e.forest.seals[z])}`:field;
+  return e.forest.visited?`<b>ทุ่งหญ้า</b> ${field}${minis}<br><b>ป่าเศษส่วน</b> ${row(FOREST_ZONES,z=>e.forest.seals[z])}`:field+minis;
 }
 function openExMenu(){
   SFX.click();X.busy=true;X.held=null;
