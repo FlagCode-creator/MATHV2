@@ -3,7 +3,7 @@
    ทำงานอัตโนมัติกับทุกข้อความที่แสดงบนจอ (ใช้ MutationObserver) · ใส่ data-noicon เพื่อยกเว้น */
 const ICON_OF={"🪙":"coin","🧪":"potion","🛡️":"shield","🔮":"orb","⏳":"hourglass","⏱️":"hourglass","💡":"bulb","⭐":"star",
   "❤️":"heart","⚔️":"swords","💪":"muscle","🔥":"flame","⚡":"bolt","💥":"burst","🧱":"armor","🔰":"shieldplus","💚":"heartgreen",
-  "👁️":"eye","📖":"book","💰":"moneybag","🗝️":"key","✨":"sparkle","🏆":"trophy","💀":"skull","🎁":"chest","📜":"scroll"};
+  "👁️":"eye","📖":"book","💰":"moneybag","🗝️":"key","✨":"sparkle","🏆":"trophy","💀":"skull","🎁":"chest","📜":"scroll","🎒":"bag","🍶":"tonic","💎":"gem"};
 const ICON_BASE_={};Object.keys(ICON_OF).forEach(k=>{ICON_BASE_[k.replace(/\uFE0F/g,"")]=ICON_OF[k]});
 const ICON_RE_=new RegExp("("+Object.keys(ICON_BASE_).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")\uFE0F?","gu");
 const ICON_SKIP_=new Set(["SCRIPT","STYLE","TEXTAREA","INPUT","OPTION","SELECT","TITLE","CANVAS"]);

@@ -73,10 +73,12 @@ function exitExploreToMap(){closeExMenu();stopExplore_();goMap()}
 /* โหลดแผนที่                                                                */
 /* ====================================================================== */
 function loadMap_(mapId,x,y,dir){
+  grabAll_();
   const m=EXPLORE_MAPS[mapId],e=save.explore;
   e.map=mapId;e.x=x;e.y=y;e.dir=dir||e.dir||"down";
   const old=X||{};
   X={
+    owner:save.playerId,defShield:old.defShield||undefined,powerUntil:old.powerUntil,
     mapId,m,W:m.rows[0].length,H:m.rows.length,
     p:{x,y,fx:x,fy:y,t:1,dir:e.dir,step:0,moving:false},
     npcs:(m.npcs||[]).map(n=>({...n,fx:n.x,fy:n.y,ox:n.x,oy:n.y,t:1,step:0,next:performance.now()+rng(1500,3500)})),
@@ -593,6 +595,7 @@ function bindExploreControls_(){
     if(!X||!$("screen-explore").classList.contains("active"))return;
     const c=ev.code;
     if(!$("dialog").classList.contains("hidden")){if(c==="Space"||isTalk(c)){ev.preventDefault();advanceDialog()}return}
+    if((c==="KeyB"||c==="KeyI")&&!ev.repeat&&$("puzzle-modal").classList.contains("hidden")){ev.preventDefault();return toggleBag_()}
     if(!$("puzzle-modal").classList.contains("hidden"))return;   // หน้าต่างโจทย์รับปุ่มเอง (askTimed_)
     if(keyDir[c]){ev.preventDefault();EX_KEYS.add(keyDir[c])}
     else if(isAttack(c)){ev.preventDefault();if(ev.repeat||X.busy)return;if(interact_())return;X.attackHeld=true;swing_(performance.now())}
@@ -643,7 +646,7 @@ function updateExHud_(){
   $("ex-hp-text").textContent=`HP ${e.hp}/${max}`;
   $("ex-gold").textContent=save.gold;
   $("ex-quest").innerHTML=`📜 ${esc(objective_())}`;
-  const pts=skillPointsFree();$("ex-menu-btn").classList.toggle("notify",pts>0);
+  const pts=skillPointsFree();$("ex-menu-btn").classList.toggle("notify",pts>0);$("ex-bag-btn").classList.toggle("notify",!!save.bag.fresh);
 }
 function objective_(){
   const e=save.explore;
@@ -688,6 +691,7 @@ function openExMenu(){
     <p class="pixel-label">MENU</p>
     <div class="ex-menu-quest"><b>ภารกิจตอนนี้</b><p>📜 ${esc(objective_())}</p>
       <small>${questChips_()}</small></div>
+    <button type="button" class="btn btn-lime btn-block" onclick="openBag_('use')">🎒 กระเป๋าและคราฟต์</button>
     <div class="ex-menu-items">${ITEM_ORDER.map(k=>`<span class="chip">${ITEMS[k].icon} ${save.items[k]||0}</span>`).join("")}${e.key?`<span class="chip">🗝️ กุญแจ</span>`:""}</div>
     ${(save.items.potion||0)>0&&e.hp<effMaxHp()?`<button type="button" class="btn btn-lime btn-block" onclick="usePotionOnMap_()">🧪 ใช้ยาฟื้นพลัง (เหลือ ${save.items.potion}) · HP ${e.hp}/${effMaxHp()}</button>`:""}
     <div class="ex-menu-row"><button type="button" class="btn btn-ghost" onclick="openDaily_()">📜 ภารกิจรายวัน</button><button type="button" class="btn btn-ghost" onclick="openBook_()">📖 สมุดมอนสเตอร์</button>

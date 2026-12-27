@@ -12,12 +12,13 @@ function initMon_(m,index){
   m.t=1;m.index=index;m.hx=m.x;m.hy=m.y;
   m.tier=tierFor_(m.zone?m.zone.id:"A",index,!!m.night);
   m.armor=m.armorMax=armorFor_(m.tier,index);
-  m.hp=m.maxHp=monHp_(m.tier,effAtk());
+  m.hp=m.maxHp=monHp_(m.tier,foeAtk_());
   if(m.mini)miniInit_(m);
   m.state="wander";m.tx=null;m.ty=null;m.pauseUntil=0;m.flashUntil=0;m.vx=m.vy=0;m.hop=0;m.anim="idle";m.animAt=0;m.dead=false;m.kx=0;m.ky=0;
   m.next=performance.now()+rng(300,1500);
   return m;
 }
+const foeAtk_=()=>playerAtk(save.level);   // HP มอนคิดจากเลเวลอย่างเดียว → ทักษะ/อัญมณีเพิ่มพลังแล้วปราบไวขึ้นจริง
 function timerSnap_(){return {inv:X.invulnUntil,pow:X.powerUntil,amb:X.nextAmbushAt,pause:new Map(X.mons.map(m=>[m,m.pauseUntil]))}}
 // เลื่อนเฉพาะตัวจับเวลาที่ตั้งไว้ก่อนเปิดหน้าต่างและยังไม่หมด (ค่าที่ถูกตั้งใหม่ตอนปิดหน้าต่าง เช่น คูลดาวน์สกิล ไม่ยุ่ง)
 function resumeTimers_(d,since){
@@ -169,7 +170,7 @@ function spawnTestMon_(tier){
   const z=(X.m.zones||[]).find(z=>inZone_(z,X.p.x,X.p.y));if(!z)return "ต้องยืนอยู่ในทุ่ง";
   const [vx,vy]=DIRS[X.p.dir]||[1,0],x=clamp(X.p.x+vx*3,z.x0,z.x1),y=clamp(X.p.y+vy*3,z.y0,z.y1);
   const m=initMon_({id:"test"+Date.now(),stage:z.stage,x,y,zone:z,tiny:"fm"+z.stage},0);
-  m.tier=tier;m.armor=m.armorMax=armorFor_(tier,0);m.hp=m.maxHp=monHp_(tier,effAtk());
+  m.tier=tier;m.armor=m.armorMax=armorFor_(tier,0);m.hp=m.maxHp=monHp_(tier,foeAtk_());
   X.mons.push(m);return m;
 }
 
@@ -201,7 +202,7 @@ function swingFace_(a){
 function resolveSwing_(now){
   const p=X.p,h=p.pendingHit;if(!h||now<h.at)return;
   const first=!h.done;h.done=true;
-  const kit=heroKit_(heroKey(save.avatar)),[ox,oy]=footPx_(p.fx,p.fy),dmg=attackDmg_(kit,effAtk())*(X.powerUntil>now?2:1);
+  const kit=heroKit_(heroKey(save.avatar)),[ox,oy]=footPx_(p.fx,p.fy),dmg=dmgOut_(attackDmg_(kit,effAtk()))*(X.powerUntil>now?2:1);
   if(kit.attack.type==="shot"||now>=h.until)p.pendingHit=null;
   if(first)swingObjs_(kit.attack.box,ox,oy,h.face,now);
   if(kit.attack.type==="shot"){shootAttack_(kit.attack,ox,oy,h.face,dmg);return}
@@ -230,7 +231,8 @@ function killMon_(m,now){
   later_(now,190,()=>{canvasFx_("smoke",mx,my-8,0.45,28);puffs_(mx,my-monBody_(m)[1]*0.45,{n:m.mini?30:14,speed:m.mini?150:95,cols:["#ffffff","#ffe9b0","#c0cbdc"],life:480,r:2.6})});
   setTimeout(()=>{if(X)X.mons=X.mons.filter(q=>q!==m)},500);
   const s=monsterStats(z),r=fieldReward_(s.gold,s.xp,!!m.night||!!m.mini,rewardMul());
-  coinSplit_(r.gold).forEach(v=>{const a=Math.random()*Math.PI*2,sp=18+Math.random()*16;
+  if(typeof dropLoot_==="function")dropLoot_(m,mx,my,now);
+  coinSplit_(r.gold*gemGoldMul_()).forEach(v=>{const a=Math.random()*Math.PI*2,sp=18+Math.random()*16;
     (X.coins=X.coins||[]).push({wx:mx,wy:my-6,vx:Math.cos(a)*sp*2.2,vy:Math.sin(a)*sp*1.5,gold:v,t0:now})});
   // นับการปราบ (ภารกิจประตูทุ่ง · ภารกิจรายวัน · สมุดมอนสเตอร์ · สถิติ)
   e.kills[z]=(e.kills[z]||0)+1;
@@ -274,13 +276,21 @@ function updateRespawns_(now){
     r.at=now+2000;return true;   // ยังหาที่ไม่ได้ → ลองใหม่
   });
 }
+// เก็บเหรียญ/ของดรอป 1 ชิ้น · quiet = เก็บให้เอง (หมดเวลา/ออกจากแผนที่)
+function coinGet_(c,quiet){
+  if(c.it)bagAdd_(c.it,quiet);else save.gold+=c.gold;
+  if(!quiet)SFX.coin&&SFX.coin();updateExHud_();persist();
+}
+// ออกจากแผนที่/ปิดเกม → ของที่ยังตกอยู่เข้ากระเป๋าเอง (เฉพาะของผู้เล่นคนเดิม)
+function grabAll_(){if(!X||!X.coins||!save||X.owner!==save.playerId)return;const a=X.coins;X.coins=[];a.forEach(c=>coinGet_(c,true))}
+window.addEventListener("pagehide",()=>{try{grabAll_()}catch(e){}});
 function updateCoins_(now,sec){
   if(!X.coins||!X.coins.length)return;
   const [px,py]=footPx_(X.p.fx,X.p.fy);
   X.coins=X.coins.filter(c=>{
-    const age=now-c.t0;if(age>20000){save.gold+=c.gold;updateExHud_();persist();return false}   // หมดเวลา → เงินเข้าอยู่ดี
+    const age=now-c.t0;if(age>20000){coinGet_(c,true);return false}   // หมดเวลา → เงินเข้าอยู่ดี
     const dx=px-c.wx,dy=(py-6)-c.wy,d=Math.hypot(dx,dy);
-    if(age>400&&d<TS*COIN_PULL_TILES){if(d<5){save.gold+=c.gold;SFX.coin&&SFX.coin();updateExHud_();persist();return false}const v=60+Math.min(200,(age-400)*0.5),k=toward_(sec,14);c.vx+=(dx/d*v-c.vx)*k;c.vy+=(dy/d*v-c.vy)*k}
+    if(age>400&&d<TS*COIN_PULL_TILES){if(d<5){coinGet_(c);return false}const v=60+Math.min(200,(age-400)*0.5),k=toward_(sec,14);c.vx+=(dx/d*v-c.vx)*k;c.vy+=(dy/d*v-c.vy)*k}
     else{const q=Math.pow(0.02,sec);c.vx*=q;c.vy*=q}
     c.wx+=c.vx*sec;c.wy+=c.vy*sec;return true;
   });
@@ -309,7 +319,7 @@ function drawCombatMarks_(c,camX,camY,now){
     for(let i=0;i<m.armor;i++){const ax=x+W+1+i*6,ay=y-3;   // โล่เล็ก ๆ = เกราะ 1 ชั้น
       c.fillStyle="#181425";c.fillRect(ax-1,ay-1,7,8);c.fillStyle="#8b9bb4";c.fillRect(ax,ay,5,5);c.fillRect(ax+1,ay+5,3,1);c.fillStyle="#c0cbdc";c.fillRect(ax+1,ay+1,1,3)}
   });
-  (X.coins||[]).forEach(cn=>{const a=now-cn.t0,b=a<380?16*4*(a/380)*(1-a/380):a<620?6*4*((a-380)/240)*(1-(a-380)/240):a<760?2*4*((a-620)/140)*(1-(a-620)/140):0;   // กระดอนพื้น 3 ครั้ง แล้วหมุนวาว
+  (X.coins||[]).forEach(cn=>{if(cn.it){drawDrop_(c,cn,camX,camY,now);return}const a=now-cn.t0,b=a<380?16*4*(a/380)*(1-a/380):a<620?6*4*((a-380)/240)*(1-(a-380)/240):a<760?2*4*((a-620)/140)*(1-(a-620)/140):0;   // กระดอนพื้น 3 ครั้ง แล้วหมุนวาว
     const x=cn.wx-camX,y=cn.wy-camY,w=Math.max(0.22,Math.abs(Math.cos(a/170+cn.wx)));c.fillStyle="rgba(0,0,0,.22)";c.beginPath();c.ellipse(x,y+3,2.6*w+0.4,1,0,0,Math.PI*2);c.fill();
     const o=(rx,ry,q)=>{c.fillStyle=q;c.beginPath();c.ellipse(x,y-b,rx*w,ry,0,0,Math.PI*2);c.fill()};o(3.3,3.3,"#7a4a10");o(2.6,2.6,"#feae34");o(1.5,1.7,"#fee761")});
 }

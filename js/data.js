@@ -70,7 +70,8 @@ const ITEMS={
   potion:{name:"ยาฟื้นพลัง",icon:"🧪",price:30,desc:"ฟื้น HP 40% ของ HP สูงสุด"},
   shield:{name:"โล่ป้องกัน",icon:"🛡️",price:40,desc:"กันการโจมตีครั้งถัดไปได้ 1 ครั้ง"},
   fifty:{name:"ลูกแก้ว 50/50",icon:"🔮",price:25,desc:"ตัดตัวเลือกผิดออก 2 ข้อ"},
-  time:{name:"นาฬิกาทราย",icon:"⏳",price:20,desc:"เพิ่มเวลาข้อนี้ +10 วินาที"}
+  time:{name:"นาฬิกาทราย",icon:"⏳",price:20,desc:"เพิ่มเวลาข้อนี้ +10 วินาที"},
+  tonic:{name:"ยาพลังหมูป่า",icon:"🍶",price:0,desc:"โจมตีแรง ×2 นาน 20 วินาที (ใช้บนแผนที่)"}   // คราฟต์เท่านั้น ไม่มีขาย
 };
 const ITEM_ORDER=["potion","shield","fifty","time"];
 

@@ -8,7 +8,8 @@ function newSave_(playerId,name,avatar,studentId){
   return {
     version:SAVE_VERSION,playerId,name,avatar:heroKey(avatar),studentId:studentId||null,
     level:1,xp:0,gold:60,
-    items:{potion:2,shield:0,fifty:1,time:1},
+    items:{potion:2,shield:0,fifty:1,time:1,tonic:0},
+    bag:fillBag_(null),   // วัตถุดิบ อัญมณี (js/items-core.js)
     stages:{},   // {A:{stars:3,clears:2}}
     bosses:{},   // {w1:{stars:2,clears:1}}
     stats:{battles:0,wins:0,losses:0,correct:0,wrong:0,crits:0,bestCombo:0,bossKills:0},
@@ -22,7 +23,7 @@ function loadSave_(playerId){
     const s=JSON.parse(raw);
     // เติมฟิลด์ที่อาจขาด (กันเซฟเก่าพังเมื่อเพิ่มฟีเจอร์)
     const base=newSave_(playerId,s.name,s.avatar,s.studentId);
-    return {...base,...s,avatar:heroKey(s.avatar),items:{...base.items,...(s.items||{})},stats:{...base.stats,...(s.stats||{})},stages:s.stages||{},bosses:s.bosses||{}};
+    return {...base,...s,avatar:heroKey(s.avatar),items:{...base.items,...(s.items||{})},stats:{...base.stats,...(s.stats||{})},stages:s.stages||{},bosses:s.bosses||{},bag:fillBag_(s.bag)};
   }catch(e){return null}
 }
 function writeSave_(save){

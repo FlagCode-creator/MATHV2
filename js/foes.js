@@ -25,7 +25,7 @@ function spawnMinis_(){
   (X.m.zones||[]).filter(z=>z.den).forEach(z=>{const d=z.den;
     X.mons.push({id:"mini"+z.id,mini:true,stage:z.stage,x:d.x,y:d.y,fx:d.x,fy:d.y,t:1,zone:{id:z.id,stage:z.stage,x0:d.x0,x1:d.x1,y0:d.y0,y1:d.y1},tiny:"mb"+z.id})});
 }
-function miniInit_(m){m.armor=m.armorMax=0;m.hp=m.maxHp=swordDmg_(effAtk())*MINI_HP;m.phase=0;m.act=null;m.turn=0}
+function miniInit_(m){m.armor=m.armorMax=0;m.hp=m.maxHp=swordDmg_(foeAtk_())*MINI_HP;m.phase=0;m.act=null;m.turn=0}
 // เหลือ HP 2/3 และ 1/3 → กางเกราะ 2 ชั้น ต้องใช้สกิลคิดเลข
 function miniPhase_(m,now){
   if(m.phase>=2||m.hp>m.maxHp*(2-m.phase)/3)return;

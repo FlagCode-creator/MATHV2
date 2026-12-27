@@ -130,7 +130,7 @@ function askLevel_(kit,target){
 
 // ออกท่าของอาชีพ (ตอบถูกแล้ว)
 function castSkill_(kit,level,target,now){
-  const S=kit.skill,L=SKILL_LEVELS[level],p=X.p,streak=X.skillStreak||0,dmg=kitSkillDmg_(kit,level,effAtk(),streak);
+  const S=kit.skill,L=SKILL_LEVELS[level],p=X.p,streak=X.skillStreak||0,dmg=dmgOut_(kitSkillDmg_(kit,level,effAtk(),streak));
   X.skillStreak=streak+1;X.skillReadyAt=now+SKILL_CD_OK;X.skillCdMs=SKILL_CD_OK;
   if(target.dead||!X.mons.includes(target))target=skillTarget_(S)||target;
   const [px,py]=footPx_(p.fx,p.fy),[tx,ty]=footPx_(target.fx,target.fy),layers=L.armor+(S.extraArmor||0);

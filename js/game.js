@@ -293,7 +293,7 @@ async function startBattle(kind,ref,opts){
   }
   const prevClears=kind==="stage"?((save.stages[ref]||{}).clears||0):((save.bosses[WORLDS[wi].id]||{}).clears||0);
   B={kind,ref,wi,enemy,phases,phase:1,prevClears,origin:opts.origin||"map",startSub:opts.startSub,
-     player:{hp:clamp(opts.hp==null?maxHp:opts.hp,1,maxHp),maxHp,atk:effAtk()},eyeUsed:false,
+     player:{hp:clamp(opts.hp==null?maxHp:opts.hp,1,maxHp),maxHp,atk:effAtk()*gemAtkMul_()},eyeUsed:false,
      turn:0,combo:0,maxCombo:0,correct:0,wrong:0,crits:0,wrongList:[],
      shield:skillLv("def")>=3,charging:false,q:null,answered:false,timer:null,timeLeft:0,timeMax:0,hintStep:0,fiftyUsed:false,over:false,lowHpWarned:false};
   document.documentElement.style.setProperty("--wc",WORLDS[wi].color);
@@ -638,7 +638,7 @@ async function endBattle_(won){
     save.stats.losses++;SFX.lose();
     xp=Math.round(e.xp*0.25);   // แพ้ก็ยังได้ EXP เล็กน้อยจากการฝึก
   }
-  gold=Math.round(gold*rewardMul());xp=Math.round(xp*rewardMul());
+  gold=Math.round(gold*rewardMul()*gemGoldMul_());xp=Math.round(xp*rewardMul());
   save.gold+=gold;
   const ups=gainXp_(xp);
   if(B.origin==="explore")exploreBattleEnded(won,p.hp);
@@ -717,7 +717,7 @@ function openHero(from){
   $("hero-account").textContent=save.studentId?`บัญชีนักเรียน: ${save.studentId}`:"ผู้เยี่ยมชม (เซฟอยู่ในเครื่องนี้เท่านั้น)";
   const cell=(l,v)=>`<div><small>${l}</small><b>${v}</b></div>`;
   $("hero-stats").innerHTML=[
-    cell("❤️ HP สูงสุด",effMaxHp()),cell("⚔️ พลังโจมตี",effAtk()),
+    cell("❤️ HP สูงสุด",effMaxHp()),cell("⚔️ พลังโจมตี",Math.round(effAtk()*gemAtkMul_())),
     cell("✨ EXP",save.level>=PLAYER_MAX_LEVEL?"MAX":`${save.xp}/${xpToNext(save.level)}`),cell("⭐ ดาวรวม",`${totalStars_(save)}/${MAX_STARS}`),
     cell("⚔️ ชนะ / สู้ทั้งหมด",`${s.wins}/${s.battles}`),cell("🎯 ความแม่นยำ",total?Math.round(s.correct/total*100)+"%":"—"),
     cell("🔥 คอมโบสูงสุด",s.bestCombo),cell("💥 คริติคอล",s.crits),

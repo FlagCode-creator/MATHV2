@@ -25,13 +25,15 @@ function skillPointsTotal(s){s=s||save;return Math.max(0,s.level-1)}
 function skillPointsFree(s){const k=skillsOf_(s);return skillPointsTotal(s)-(k.atk+k.def+k.wis)}
 
 // ค่าพลังจริงหลังรวมทักษะ
-function effMaxHp(s){s=s||save;return Math.round(playerMaxHp(s.level)*(skillLv("def",s)>=1?1.15:1))}
+function effMaxHp(s){s=s||save;return Math.round(playerMaxHp(s.level)*(skillLv("def",s)>=1?1.15:1)*(1+gemStat_(s.bag,"hp")/100))}
 function effAtk(s){s=s||save;return Math.round(playerAtk(s.level)*(skillLv("atk",s)>=1?1.1:1))}
 const comboStep=()=>skillLv("atk")>=2?0.15:0.1;
 const critThreshold=()=>skillLv("atk")>=3?0.5:0.65;        // ต้องเหลือเวลา ≥ สัดส่วนนี้จึงคริติคอล
 const damageTakenMul=()=>skillLv("def")>=2?0.8:1;
-const bonusTime=()=>skillLv("wis")>=1?4:0;
+const bonusTime=()=>(skillLv("wis")>=1?4:0)+gemStat_(save.bag,"time");
 const rewardMul=()=>skillLv("wis")>=4?1.25:1;
+const gemAtkMul_=()=>1+gemStat_(save.bag,"atk")/100,gemGoldMul_=()=>1+gemStat_(save.bag,"gold")/100;   // อัญมณีที่ใส่อยู่
+const dmgOut_=n=>Math.max(1,Math.round(n*gemAtkMul_()));
 
 /* ---- การ์ดท่าประจำอาชีพ: ท่าโจมตี สกิล ระยะ และความแรงจริงที่เลเวลตอนนี้ ---- */
 const tilesText_=n=>`${Number(n.toFixed(1))} ช่อง`;
@@ -40,9 +42,9 @@ function kitCardHTML_(){
   const reach=a.type==="shot"?a.range:a.box.x1/TS,row=(k,v)=>`<span><small>${k}</small><b>${v}</b></span>`;
   return `<div class="kit-hero">${pickerHeroImg_(save.avatar,84,save.outfit)}<b>${esc(HERO_CLASSES[heroKey(save.avatar)].name)}</b></div>
     <div class="kit-move"><h3>⚔️ ${a.name}</h3><p>${a.desc}</p>
-      <div class="kit-stats">${row("ความแรง",attackDmg_(kit,atk))}${row("ระยะ",tilesText_(reach))}${row("ความเร็ว",(1000/a.every).toFixed(1)+" ครั้ง/วิ")}</div></div>
+      <div class="kit-stats">${row("ความแรง",dmgOut_(attackDmg_(kit,atk)))}${row("ระยะ",tilesText_(reach))}${row("ความเร็ว",(1000/a.every).toFixed(1)+" ครั้ง/วิ")}</div></div>
     <div class="kit-move"><h3>${s.icon} ${s.name}</h3><p>${s.desc}</p>
-      <div class="kit-stats lv">${SKILL_LEVELS.map((L,i)=>`<span style="--lc:${L.color}"><small>${L.name} · ${L.seconds+bonusTime()} วิ</small><b>${kitSkillDmg_(kit,i,atk,0)}</b><small>เกราะ −${L.armor+(s.extraArmor||0)}</small></span>`).join("")}</div>
+      <div class="kit-stats lv">${SKILL_LEVELS.map((L,i)=>`<span style="--lc:${L.color}"><small>${L.name} · ${L.seconds+bonusTime()} วิ</small><b>${dmgOut_(kitSkillDmg_(kit,i,atk,0))}</b><small>เกราะ −${L.armor+(s.extraArmor||0)}</small></span>`).join("")}</div>
       <p class="kit-tip">ใช้ได้ในระยะ ${tilesText_(s.range)} · ตอบถูกติดกัน แรงขึ้นครั้งละ 10% (สูงสุด 50%)</p></div>`;
 }
 

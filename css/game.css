@@ -588,3 +588,37 @@ img.ico{width:1.3em;height:1.3em;vertical-align:-.3em;image-rendering:pixelated;
 .act-step{display:grid;grid-template-columns:1fr 52px 40px 52px;gap:6px;align-items:center;text-align:left;margin:6px 0}.act-step b{text-align:center;font-size:1.3rem}.act-step .btn{padding:6px 0;margin:0;font-size:1.2rem}
 .act-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.act-grid .btn{margin:0;padding:8px 4px;white-space:normal}.act-grid .on{border-color:var(--lime);background:rgba(132,204,22,.25)}.act-grid small{display:block;font-size:.7rem;opacity:.8}
 .act-map{width:100%;max-width:330px;display:block;margin:6px auto}
+
+/* ---- กระเป๋า · คราฟต์ · อัญมณี ---- */
+.ex-btns{display:flex;gap:6px}.ex-btns .ex-menu-btn{position:relative;display:flex;align-items:center;justify-content:center}.ex-btns .ico{width:26px;height:26px}
+.it{display:inline-block;flex:none;width:var(--s,32px);height:var(--s,32px);background:url(../assets/packs/items.png?v=1) calc(var(--i)*-1*var(--s,32px)) 0/calc(26*var(--s,32px)) var(--s,32px) no-repeat;image-rendering:pixelated;vertical-align:middle}
+.bag-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px}
+.bag-tabs button{padding:9px 4px;border-radius:10px;border:2px solid var(--line);background:#0e1433;color:var(--ink);font-weight:700;font-size:.9rem}
+.bag-tabs button.on{border-color:var(--gold);background:rgba(251,191,36,.18)}
+.bag-body{max-height:54vh;overflow-y:auto;text-align:left;margin-bottom:10px;-webkit-overflow-scrolling:touch}
+.bag-row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);border-radius:8px;padding:8px 10px;margin:6px 0}
+.bag-row>div{flex:1;min-width:0}.bag-row b{display:block;font-size:.95rem}.bag-row small{display:block;color:var(--muted);font-size:.78rem;line-height:1.35}
+.bag-row .big .ico{width:32px;height:32px}
+.bag-row .btn{padding:8px 12px;min-width:64px}
+.bag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin:4px 0 12px}
+.bag-cell{position:relative;background:#0e1433;border:2px solid var(--line);border-radius:10px;padding:7px 2px 4px;text-align:center;font-size:.66rem;line-height:1.2;color:var(--ink)}
+.bag-cell .n{position:absolute;right:4px;top:2px;font-weight:800;font-size:.8rem;text-shadow:0 1px 0 #000,0 0 3px #000}
+.bag-cell.none{opacity:.38}.bag-cell span{display:block;margin-top:3px}
+.bag-h{font-weight:800;margin:8px 0 2px;font-size:.95rem}
+.need{display:inline-flex;align-items:center;gap:2px;margin-right:9px;font-weight:700}.need.no{color:#fca5a5}.need.yes{color:#bef264}
+.qty{display:flex;align-items:center;gap:4px;flex:none}.qty button:not(.btn){width:34px;height:34px;border-radius:8px;border:2px solid var(--line);background:#0e1433;color:var(--ink);font-weight:800;font-size:1.05rem}.qty b{min-width:20px;text-align:center;display:inline-block}.qty button:not(.btn):disabled{opacity:.35}
+.gem-slots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 10px}
+.gem-slot{border:2px dashed var(--line);border-radius:12px;padding:10px 6px;text-align:center;background:#0e1433;color:var(--ink);font-size:.8rem;min-height:92px}
+.gem-slot.full{border-style:solid;border-color:var(--gc)}.gem-slot b{display:block;margin-top:4px;color:var(--gc)}
+@media (max-width:420px){.craft-row{flex-wrap:wrap}.craft-row>div:first-of-type{flex-basis:70%}.craft-row .qty{margin-left:auto}}
+.craft-pic{display:flex;width:72px;height:72px;align-items:center;justify-content:center;background:#0e1433;border:3px solid var(--line);border-radius:12px}.craft-pic .it{--s:48px!important}.craft-pic .ico{width:48px!important;height:48px!important}
+.bag-row>.qty{flex:none}.bag-row .btn{flex:none;width:auto}
+.bag-body{overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#ex-menu-body:has(.bag-body){max-width:660px}
+@media (max-height:480px){
+  #ex-menu-body:has(.bag-body){padding:10px 14px;overflow:hidden}
+  #ex-menu-body:has(.bag-body) .pixel-label{display:none}
+  .bag-tabs{margin:0 0 6px}.bag-tabs button{padding:6px 4px}
+  .bag-body{max-height:calc(100dvh - 140px);margin-bottom:6px}
+  #ex-menu-body:has(.bag-body)>.btn-block{padding:8px}
+}

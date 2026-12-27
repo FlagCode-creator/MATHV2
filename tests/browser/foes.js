@@ -25,7 +25,7 @@
   // มินิบอส
   for (const z of FOREST_ZONES) {
     const d = EXPLORE_MAPS.forest.zones.find(q => q.id === z).den, near = () => { go(d.x - 3, d.y); X.running = false; X.mons = X.mons.filter(m => m.mini && m.stage === z); X.invulnUntil = 1e15; step(3); return X.mons[0]; };
-    let b = near(); r["mini" + z] = !!b && b.state === "chase" && b.maxHp === swordDmg_(effAtk()) * 30;
+    let b = near(); r["mini" + z] = !!b && b.state === "chase" && b.maxHp === swordDmg_(foeAtk_()) * 30;
     hitMon_(b, Math.ceil(b.maxHp * 0.34), X.p.fx, X.p.fy, T, 0); step(1); const a1 = b.armor === 2, h = b.hp; hitMon_(b, 10, X.p.fx, X.p.fy, T, 0); const held = b.hp === h; hitMon_(b, 1, X.p.fx, X.p.fy, T, 2); hitMon_(b, Math.ceil(b.maxHp * 0.34), X.p.fx, X.p.fy, T, 0); step(1); r["armor" + z] = a1 && held && b.armor === 2;
     let acts = new Set(); X.invulnUntil = 1e15; for (let i = 0; i < 900; i++) { step(1); if (b.act) acts.add(b.act.id); } r["acts" + z] = FOE["mb" + z].acts.every(a => acts.has(a)); r["inDen" + z] = inZone_(b.zone, b.x, b.y);
     X.p.fx = 72; X.p.fy = 55; X.p.x = 72; X.p.y = 55; step(400); r["heal" + z] = b.hp === b.maxHp && b.armor === 0;
