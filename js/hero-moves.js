@@ -5,7 +5,7 @@
 const SKILL_CD_OK=2000,SKILL_CD_BAD=5000,CHEST_DY=9;   // CHEST_DY = ความสูงที่ยิงออก (px เหนือเท้า)
 
 /* ---------------- กระสุน ---------------- */
-const SHOT_R={orb:4,water:4,star:4,arrow:3,bolt:3,wave:13};
+const SHOT_R={orb:4,water:4,star:4,arrow:3,bolt:3,wave:13};   // wave ใช้ค่านี้กับวัตถุปริศนาเท่านั้น (โดนมอนดูที่ WAVE_EDGE)
 // มอนที่ยิงโดนได้ = อยู่ในทุ่งเดียวกับผู้เล่น (กันยิงข้ามแม่น้ำ/ประตูไปทุ่งที่ยังไม่เปิด)
 function targetable_(m){const p=X.p;return !m.dead&&(inZone_(m.zone,p.x,p.y)||!(X.m.zones||[]).some(z=>inZone_(z,p.x,p.y)))}   // ยืนนอกทุ่ง (บนทางเชื่อม) → โดนได้ทุกตัวที่อยู่ใกล้
 function shotTargets_(){return X.mons.filter(targetable_)}
@@ -22,14 +22,14 @@ function updateShots_(now,sec){
   if(!X.shots||!X.shots.length)return;
   const targets=shotTargets_();
   X.shots=X.shots.filter(s=>{
-    const d=s.speed*sec;s.x+=s.dx*d;s.y+=s.dy*d;s.left-=d;
+    const d=s.speed*sec,x0=s.x,y0=s.y;s.x+=s.dx*d;s.y+=s.dy*d;s.left-=d;
     if(shotObjs_(s,SHOT_R[s.kind]||4,now))return false;
     if(s.left<=0||shotStops_(tileAt_(Math.floor(s.x/TS),Math.floor((s.y+CHEST_DY-1)/TS)))){if(s.left>0){dust_(s.x,s.y+4,2);puffs_(s.x,s.y,{n:5,speed:60,cols:(SHOT_COL[s.kind]||["#fff","#fee08b"]).slice().reverse(),life:260,r:1.6})}return false}
     const r=SHOT_R[s.kind]||4;
     for(const m of targets){
       if(m.dead||s.hit.has(m))continue;
       const [mx,my]=footPx_(m.fx,m.fy),[bw,bh]=monBody_(m);
-      if(Math.abs(s.x-mx)>=bw+r||s.y<=my-bh-r||s.y>=my+r)continue;
+      if(!shotHits_(s.kind,x0,y0,s.x,s.y,s.dx,s.dy,r,mx,my,bw,bh))continue;
       s.hit.add(m);
       // ธนูหลายดอกในท่าเดียว: เกราะของตัวเดียวกันแตกตามระดับครั้งเดียว (broken ใช้ร่วมกันทุกดอก)
       const layers=s.layers&&s.broken.has(m)?(m.armor?0:s.layers):s.layers;if(s.layers)s.broken.add(m);
@@ -71,8 +71,24 @@ function skillTarget_(S){
   const [px,py]=footPx_(X.p.fx,X.p.fy);let best=null,bd=Infinity;
   X.mons.forEach(m=>{if(!targetable_(m))return;const [mx,my]=footPx_(m.fx,m.fy),dx=mx-px,dy=my-py,d=Math.hypot(dx,dy);
     if(SELF_SKILL.has(S.type)?!inBlast_(dx,dy,S.radius*TS,monBody_(m)[0]):d>S.range*TS)return;
-    if(d>=bd||LINE_SKILL.has(S.type)&&!clearLine_(m))return;bd=d;best=m});
+    if(d>=bd||LINE_SKILL.has(S.type)&&!clearLine_(m)||S.type==="dash"&&!dashReaches_(m))return;bd=d;best=m});
   return best;
+}
+// ลองเดินเส้นทางพุ่งทีละ 4 px (ชนกำแพง/ประตูแล้วหยุด) → คืนตำแหน่งปลายทางและจุดที่ผ่าน
+function dashPath_([dx,dy],distPx){
+  let fx=X.p.fx,fy=X.p.fy;const pts=[];
+  for(let d=0;d<distPx;d+=4){
+    const [nx,ny]=moveBox_(fx,fy,dx*4/TS,dy*4/TS,FOOT_W,FOOT_H,playerBlocked_);
+    if((nx-fx)*dx+(ny-fy)*dy<0.5/TS)break;
+    if(d%12===0)pts.push({fx,fy,d});fx=nx;fy=ny;
+  }
+  return {fx,fy,pts};
+}
+const DASH_OVER=26;   // พุ่งเลยตัวเป้าหมายไปอีกกี่ px
+function dashTo_(m){const [px,py]=footPx_(X.p.fx,X.p.fy),[mx,my]=footPx_(m.fx,m.fy),len=Math.hypot(mx-px,my-py)||1;return {dir:[(mx-px)/len,(my-py)/len],len:len+DASH_OVER}}
+function dashReaches_(m){
+  const {dir,len}=dashTo_(m),e=dashPath_(dir,len),[ax,ay]=footPx_(X.p.fx,X.p.fy),[bx,by]=footPx_(e.fx,e.fy),[mx,my]=footPx_(m.fx,m.fy);
+  return dashHits_(ax,ay,bx,by,mx,my,...monBody_(m));
 }
 async function useSkill_(){
   if(!X||X.busy)return;
@@ -119,6 +135,7 @@ function castSkill_(kit,level,target,now){
   if(target.dead||!X.mons.includes(target))target=skillTarget_(S)||target;
   const [px,py]=footPx_(p.fx,p.fy),[tx,ty]=footPx_(target.fx,target.fy),layers=L.armor+(S.extraArmor||0);
   const dx=tx-px,dy=ty-py,len=Math.hypot(dx,dy)||1,dir=[dx/len,dy/len];
+  const q=monMid_(target),al=Math.hypot(q.x-px,q.y-py+CHEST_DY)||1,aim=[(q.x-px)/al,(q.y-py+CHEST_DY)/al];   // ยิงไปกลางตัวที่วาด (ตัวที่บินอยู่สูงกว่าเท้า)
   p._face=p.swingFace=dx<0?"left":"right";p.swingAt=now;p.swingUntil=now+440;p.swingHit=0;p.pendingHit=null;kick_(p,5);shake_(2.4,240);
   (SFX.crit||SFX.hit)();
   floatText2_(`${S.icon} ${S.name}!`+(X.skillStreak>1?` ×${X.skillStreak}`:""),px,py-40,"#c4b5fd",now);
@@ -128,7 +145,7 @@ function castSkill_(kit,level,target,now){
   const shot=(kind,d,o)=>addShot_(kind,px,py,d,{speed:14,range:S.range+2,dmg,layers,...o});
   const MOVES={
     circle(){ring_("compass",px,py,S.radius,now);blast(px,py,S.radius,now)},
-    wave(){shot("wave",dir,{speed:11,pierce:true})},
+    wave(){shot("wave",aim,{speed:11,pierce:true})},
     inferno(){canvasFx_("fire",tx,ty-10,1);canvasFx_("crit",tx,ty-10,0.45);ring_("gold",tx,ty,S.radius,now,420);puffs_(tx,ty-8,{n:26,speed:120,cols:FIRE_COL,life:560,r:3.4,g:-50,glow:true});shake_(4,320);
       const each=Math.max(1,Math.round(dmg*S.burn/4));
       blast(tx,ty,S.radius,now,m=>{m.statusAt=now;m.burnUntil=now+2100;for(let i=1;i<=4;i++)later_(now,i*500,t=>burnTick_(m,each,t))})},
@@ -137,26 +154,22 @@ function castSkill_(kit,level,target,now){
       later_(now,450,t=>{ring_("gold",tx,ty,S.radius,t,460);puffs_(tx,ty-6,{n:30,speed:150,cols:FIRE_COL,life:620,r:3.8,g:-30,glow:true});dust_(tx,ty,8);shake_(6,420);canvasFx_("fire",tx,ty-12,1.1);canvasFx_("magic",tx,ty-10,0.9);blast(tx,ty,S.radius,t)})},
     freeze(){canvasFx_("water",tx,ty-8,0.9);ring_("ice",tx,ty,S.radius,now);
       blast(tx,ty,S.radius,now,m=>{m.statusAt=now;m.frozenUntil=now+S.freezeMs})},
-    dash(){dashThrough_(dir,len+26,dmg,layers,now,target)},
-    triple(){const broken=new Set();[-13,0,13].forEach(a=>shot("arrow",rotate_(dir,a),{broken}))},
-    pierce(){shot("bolt",dir,{speed:18,pierce:true,fx:"crit"})},
+    dash(){dashThrough_(dir,len+DASH_OVER,dmg,layers,now)},
+    triple(){const broken=new Set();[-13,0,13].forEach(a=>shot("arrow",rotate_(aim,a),{broken}))},
+    pierce(){shot("bolt",aim,{speed:18,pierce:true,fx:"crit"})},
     light(){ring_("light",px,py,S.radius,now);canvasFx_("heal",px,py-10,0.8);blast(px,py,S.radius,now);
       const e=save.explore,max=effMaxHp(),h=Math.min(max-e.hp,Math.round(max*S.heal));if(h>0){e.hp+=h;floatText2_("+"+h+" HP",px,py-52,"#86efac",now)}updateExHud_()},
     guard(){canvasFx_("slash",px,py-8,0.7);ring_("gold",px,py,S.radius,now);canvasFx_("shield",px,py-10,0.6);blast(px,py,S.radius,now);X.defShield=true}
   };
   MOVES[S.type]();
 }
-// พุ่งทีละ 4 px (ชนกำแพง/ประตูแล้วหยุด) แล้วฟันทุกตัวที่อยู่ใกล้เส้นทาง
-function dashThrough_([dx,dy],distPx,dmg,layers,now,target){
-  const p=X.p,[ax,ay]=footPx_(p.fx,p.fy),ox=p.x,oy=p.y;X.ghosts=[];
-  for(let d=0;d<distPx;d+=4){
-    const fx=p.fx,fy=p.fy;[p.fx,p.fy]=moveBox_(fx,fy,dx*4/TS,dy*4/TS,FOOT_W,FOOT_H,playerBlocked_);
-    if((p.fx-fx)*dx+(p.fy-fy)*dy<0.5/TS)break;
-    if(d%12===0)X.ghosts.push({fx,fy,t0:now+d*2});
-  }
+// พุ่งแล้วฟันทุกตัวที่ตัวเรากวาดผ่าน (foes เลือกก่อนพุ่ง เพราะปลายทางอาจข้ามไปอีกทุ่ง)
+function dashThrough_([dx,dy],distPx,dmg,layers,now){
+  const p=X.p,foes=shotTargets_(),[ax,ay]=footPx_(p.fx,p.fy),ox=p.x,oy=p.y,e=dashPath_([dx,dy],distPx);
+  X.ghosts=e.pts.map(q=>({fx:q.fx,fy:q.fy,t0:now+q.d*2}));p.fx=e.fx;p.fy=e.fy;
   [p.x,p.y]=footTile_(p.fx,p.fy);X.invulnUntil=Math.max(X.invulnUntil||0,now+800);
   const [bx,by]=footPx_(p.fx,p.fy);slide_(p,ax-bx,ay-by,150);shake_(3,220);for(let i=0;i<=8;i++)puffs_(ax+(bx-ax)*i/8,ay+(by-ay)*i/8-9,{n:2,speed:60,ang:Math.atan2(-dy,-dx),spread:0.8,cols:["#ffffff","#a9d4ff"],life:300,r:1.8,shape:"streak"});canvasFx_("slash",(ax+bx)/2,(ay+by)/2-8,0.8);
-  X.mons.slice().forEach(m=>{if(m.dead)return;const [mx,my]=footPx_(m.fx,m.fy);if(segDist_(mx,my,ax,ay,bx,by)<=monBody_(m)[0]+8||m===target&&targetable_(m)){hitMon_(m,dmg,m.fx-dx,m.fy-dy,now,layers)}});   // มีของขวางกลางทาง: เงายังไปถึงตัวเป้าหมาย
+  foes.forEach(m=>{const [mx,my]=footPx_(m.fx,m.fy);if(dashHits_(ax,ay,bx,by,mx,my,...monBody_(m)))hitMon_(m,dmg,m.fx-dx,m.fy-dy,now,layers)});
   if(p.x!==ox||p.y!==oy)playerTileChanged_();
 }
 

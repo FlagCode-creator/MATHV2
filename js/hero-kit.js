@@ -74,6 +74,23 @@ function segDist_(px,py,ax,ay,bx,by){
   const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/L)):0;
   return Math.hypot(px-ax-dx*t,py-ay-dy*t);
 }
+// เส้น a→b แตะกล่องไหม
+function segRect_(ax,ay,bx,by,x0,y0,x1,y1){
+  let t0=0,t1=1;
+  for(const [p,d,lo,hi] of[[ax,bx-ax,x0,x1],[ay,by-ay,y0,y1]]){
+    if(!d){if(p<=lo||p>=hi)return false;continue}
+    const u=(lo-p)/d,v=(hi-p)/d;t0=Math.max(t0,Math.min(u,v));t1=Math.min(t1,Math.max(u,v));if(t0>=t1)return false;
+  }
+  return true;
+}
+// กระสุนที่บินจาก a มา b โดนตัวมอนไหม (mx,my = เท้ามอน) · คลื่นดาบ = จุดเรียงตามขอบหน้าของพระจันทร์เสี้ยวที่วาด [เยื้องข้าง, ถอยหลัง]
+const WAVE_EDGE=[[-14,-7],[-10,-3],[-5,0],[0,1],[5,0],[10,-3],[14,-7]];
+function shotHits_(kind,ax,ay,bx,by,dx,dy,r,mx,my,bw,bh){
+  const at=(ox,oy,q)=>segRect_(ax+ox,ay+oy,bx+ox,by+oy,mx-bw-q,my-bh-q,mx+bw+q,my+q);
+  return kind==="wave"?WAVE_EDGE.some(([o,b])=>at(dx*b-dy*o,dy*b+dx*o,1)):at(0,0,r);
+}
+// พุ่งจาก a ไป b: ตัวเรา (กว้าง 16 สูง 20 px) กวาดทับตัวมอนไหม
+function dashHits_(ax,ay,bx,by,mx,my,bw,bh){return segRect_(ax,ay,bx,by,mx-bw-8,my-Math.min(bh,14),mx+bw+8,my+14)}
 function rotate_([x,y],deg){const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return [x*c-y*s,x*s+y*c]}
 // ช่องที่กระสุนผ่านไม่ได้ (น้ำ รั้ว พืช ก้อนหิน ยิงข้ามได้)
 const SHOT_STOP=new Set(["T","#","G","R","H","W","D","q"]);

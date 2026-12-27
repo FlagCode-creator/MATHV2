@@ -46,6 +46,27 @@ test("skills cast around the hero never reach further than their ring", () => {
   for (const k of Object.keys(HERO_KIT)) { const s = HERO_KIT[k].skill; if (["circle", "light", "guard"].includes(s.type)) assert.ok(s.range <= s.radius, k); }
 });
 
+test("sword wave hits when its drawn edge touches, not before", () => {
+  const w = (bx, by, dx, dy, mx, my) => c.shotHits_("wave", bx - dx * 3, by - dy * 3, bx, by, dx, dy, 13, mx, my, 7, 18);
+  assert.equal(w(0, 0, 1, 0, 18, 8), false);    // 11 px gap
+  assert.equal(w(10, 0, 1, 0, 18, 8), true);
+  assert.equal(w(0, 0, 1, 0, 0, 40), false);    // beside the crescent
+  assert.equal(w(0, 6, 0, 1, 14, 18), true);    // flying down: wide sideways
+  assert.equal(w(0, 0, 0, 1, 14, 18), false);   // the crescent's curved side is still 2 px short
+  assert.equal(w(0, 0, 0, 1, 26, 18), false);
+});
+
+test("fast shots do not skip over a monster between two frames", () => {
+  assert.equal(c.shotHits_("bolt", 0, 0, 40, 0, 1, 0, 3, 20, 8, 7, 18), true);
+  assert.equal(c.shotHits_("bolt", 0, 0, 5, 0, 1, 0, 3, 20, 8, 7, 18), false);
+});
+
+test("dashHits_ needs the hero's body to sweep over the monster", () => {
+  assert.equal(c.dashHits_(0, 0, 60, 0, 40, 0, 10, 15), true);
+  assert.equal(c.dashHits_(0, 0, 60, 0, 90, 0, 10, 15), false);   // stopped by a wall before it
+  assert.equal(c.dashHits_(0, 0, 60, 0, 40, -30, 25, 43), false); // far above the path
+});
+
 test("aimDir_ picks the nearest target in front and never shoots backwards", () => {
   assert.deepEqual([...c.aimDir_(0, 0, "right", 100, [])], [1, 0]);
   assert.deepEqual([...c.aimDir_(0, 0, "left", 100, [{ x: 50, y: 0 }])], [-1, 0]);      // behind
