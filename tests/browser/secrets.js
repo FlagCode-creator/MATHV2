@@ -22,7 +22,7 @@
     go(s.map, 5, 5, "down"); const f = free(s); if (!f) { bad.push(s.id + ":free"); continue; } save.avatar = n % 2 ? shot : melee;
     go(s.map, f[0], f[1], f[2]);
     if (s.how === "tree") { EX_STICK.x = s.x - f[0]; EX_STICK.y = s.y - f[1]; for (let i = 0; i < 40 && !S.seeds[s.id]; i++) step(1); EX_STICK.x = EX_STICK.y = 0; }
-    else if (s.how === "bush") { const wasBlocked = blocked_(s.x, s.y); X.p.pendingHit = null; X.p.nextSwing = 0; actionButton_(); resolveSwing_(performance.now() + 5000); await sleep(20); if (!wasBlocked || blocked_(s.x, s.y)) bad.push(s.id + ":solid"); }
+    else if (s.how === "bush") { const wasBlocked = blocked_(s.x, s.y); X.p.pendingHit = null; X.p.nextSwing = 0; swing_(performance.now()); resolveSwing_(performance.now() + 5000); await sleep(20); if (!wasBlocked || blocked_(s.x, s.y)) bad.push(s.id + ":solid"); }
     else if (s.how === "dig") { go(s.map, s.x, s.y, "down"); interact_(); }
     else { answerOk = false; interact_(); await pick(0); await settle(); if (S.seeds[s.id]) bad.push(s.id + ":wrong"); answerOk = true; interact_(); await pick(0); }
     await settle(); n++; if (seedCount_(S.seeds) !== n || !S.seeds[s.id]) bad.push(s.id);

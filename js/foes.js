@@ -11,19 +11,19 @@ const FOE={
   mbG:{name:"นางพญาผึ้ง",acts:["dash","shots"],wind:750,cool:1500,near:8,len:6.5,fan:[-24,0,24],shot:"sting"},
   mbH:{name:"จิ้งจอกเก้าหาง",acts:["shots","blink"],r:2,wind:750,cool:1500,near:8,fan:[-36,-12,12,36],shot:"flame"},
   mbI:{name:"นกฮูกจันทรา",acts:["blink","shots","burst"],r:2.4,wind:850,cool:1500,near:8,ring:12,shot:"moon"},
-  // มินิบอสทุ่งหญ้า · leap = กระโดดทับ (hops ครั้งติดกัน) · dashes = พุ่งติดกัน · split = กระสุนแตกครึ่ง · wave = คลื่นวงแหวนมีช่องหลบ 2 ช่อง
+  // มินิบอสทุ่งหญ้า · leap = กระโดดทับ (hops ครั้งติดกัน) · dashes = พุ่งติดกัน (speed ช่อง/วิ · reaim = เวลาเตือนก่อนพุ่งครั้งถัดไป) · split = กระสุนแตกครึ่ง · wave = คลื่นวงแหวนมีช่องหลบ 2 ช่อง
   mbA:{name:"สไลม์ซ้อนสาม",acts:["shots","leap","leap"],r:1.9,wind:950,cool:1900,near:8,ring:6,shot:"goo",gem:"green1"},
   mbB:{name:"แม่ทัพค้างคาว",acts:["dash","shots"],wind:800,cool:1600,near:9,len:6.5,fan:[-32,-11,11,32],shot:"sonic",gem:"blue1"},
   mbC:{name:"แชมป์กระต่ายคูณ",acts:["leap","dash"],r:1.5,wind:800,cool:1900,rest:1200,near:8,hops:3,len:4.5,gem:"yellow1"},
   mbD:{name:"ปูป้อมปราการ",acts:["shots","burst"],r:2.7,wind:850,cool:1600,near:8,fan:[-26,0,26],shot:"bubble",split:true,gem:"red1"},
-  mbE:{name:"หมูป่าเขี้ยวทอง",acts:["dash","burst"],r:2.6,wind:850,cool:2400,rest:1900,near:8,len:6.5,dashes:3,gem:"red1"},
+  mbE:{name:"หมูป่าเขี้ยวทอง",acts:["dash","burst"],r:2.6,wind:1000,cool:2400,rest:1900,near:8,len:6.5,dashes:3,speed:7.5,reaim:900,gem:"red1"},
   king:{name:"ราชาสไลม์ตัวเลข",acts:["wave","leap","shots","leap"],r:2.3,wind:950,cool:1600,rest:900,near:12,ring:10,shot:"goo",hp:70,phases:3,mul:1.9,col:["#2f8a3a","#b8f08a"]}
 };
 const FOE_COL={A:["#2f8a3a","#b8f08a"],B:["#5a3a9a","#c8b0ff"],C:["#c0309a","#ffc0ea"],D:["#2a78b8","#c0f0ff"],E:["#8a5a32","#fee08b"],F:["#8a5ab8","#b8f08a"],G:["#c47b22","#fee761"],H:["#c8481e","#ffb35a"],I:["#5a5fc8","#fee9a0"]};
 const MINI_HP=30,MINI_SPEED=2.7,REST_MS=420,SHOT_SPEED=5.4,EL_Y=0.72;   // EL_Y = วงบนพื้นแบนลงเท่านี้ (วาดและคิดระยะเท่ากัน)
 const foeCol_=m=>(FOE[m.tiny]||{}).col||FOE_COL[m.stage],foeMul_=m=>(FOE[m.tiny]||{}).mul||1.3;
 const airborne_=m=>!!(m.act&&m.act.air);   // กำลังลอยอยู่กลางอากาศ: ชนไม่เจ็บ และตีไม่โดน
-const AWAY_MS=2500,LEAP_MS=560,LEAP_H=46,REAIM_MS=520,WAVE_SPEED=4.6,WAVE_GAP=0.62;   // WAVE_GAP = ครึ่งความกว้างช่องหลบ (เรเดียน)
+const AWAY_MS=2500,DEN_EDGE=2,LEAP_MS=560,LEAP_H=46,REAIM_MS=520,DASH_SPEED=11,WAVE_SPEED=4.6,WAVE_GAP=0.62;   // WAVE_GAP = ครึ่งความกว้างช่องหลบ (เรเดียน)
 const foeName_=m=>(FOE[m.tiny]||{}).name||(m.night?NIGHT_MON[m.night].name:zoneMonName_(m.stage));
 // กล่องที่ชนแล้วเจ็บ ≈ 60% ของความกว้างตัวที่วาด (การเดินชนกำแพงยังใช้ MON_W)
 const monBox_=m=>{const w=Math.round(monBody_(m)[0]*1.2);return m.mini?[w,14]:[clamp(w,MON_W,20),MON_H]};
@@ -34,6 +34,16 @@ const monArea_=(m,x,y)=>inZone_(m.zone,x,y)&&(m.mini||!quietAt_(x,y));
 function spawnMinis_(){
   (X.m.zones||[]).filter(z=>z.den).forEach(z=>{const d=z.den;
     X.mons.push({id:"mini"+z.id,mini:true,stage:z.stage,x:d.x,y:d.y,fx:d.x,fy:d.y,t:1,zone:{id:z.id,stage:z.stage,x0:d.x0,x1:d.x1,y0:d.y0,y1:d.y1},tiny:"mb"+z.id})});
+}
+// สถานะของบอส: เริ่มสู้เมื่อเข้าลาน · สู้ต่อแม้ผู้เล่นยืนคร่อมขอบลาน (ระยะ DEN_EDGE ช่อง ไกลกว่าระยะดาบ) · ห่างกว่านั้นเกิน AWAY_MS → เลิกสู้ เลือดเต็ม
+const denNear_=m=>{const z=m.zone,p=X.p;return p.x>=z.x0-DEN_EDGE&&p.x<=z.x1+DEN_EDGE&&p.y>=z.y0-DEN_EDGE&&p.y<=z.y1+DEN_EDGE};
+function miniState_(m,dist,ms){
+  const near=denNear_(m),fight=m.king?m.awake:m.state==="chase";
+  m.away=near&&fight?0:(m.away||0)+ms;
+  if(fight&&m.away<=AWAY_MS)return "chase";
+  if(m.away>AWAY_MS&&(m.hp<m.maxHp||m.armor))miniInit_(m);
+  if(!fight)return m.king?kingState_(m,dist,near):monStateNext_(m.state,dist,monArea_(m,X.p.x,X.p.y));
+  if(m.king)kingSleep_(m);return "return";
 }
 function miniInit_(m){m.armor=m.armorMax=0;m.hp=m.maxHp=swordDmg_(foeAtk_())*((FOE[m.tiny]||{}).hp||MINI_HP);m.phase=0;m.act=null;m.turn=0}
 // เหลือ HP 2/3 และ 1/3 → กางเกราะ 2 ชั้น ต้องใช้สกิลคิดเลข
@@ -56,9 +66,7 @@ function updateFoe_(m,now,sec,ppx,ppy,blk){
   const K=FOE[m.tiny];if(!K)return false;
   const [mx,my]=footPx_(m.fx,m.fy),ms=sec*1000;
   if(m.mini){
-    if(m.state!=="chase"){m.act=null;m.away=(m.away||0)+ms;   // ผู้เล่นออกจากรังนานเกินกำหนด → ฟื้นเต็ม (เผลอพุ่งออกแล้วรีบกลับมา สู้ต่อได้)
-      if(m.away>AWAY_MS){if(m.hp<m.maxHp||m.armor)miniInit_(m);if(m.king&&m.awake)kingSleep_(m)}}
-    else{m.away=0;miniPhase_(m,now)}
+    if(m.state!=="chase")m.act=null;else miniPhase_(m,now);
   }
   m.cool=(m.cool==null?700:m.cool)-ms;
   let A=m.act;
@@ -77,9 +85,9 @@ function updateFoe_(m,now,sec,ppx,ppy,blk){
   if(A.ms<K.wind)return true;
   if(!A.fired){A.fired=true;foeFire_(m,K,A,now,ppx,ppy)}
   if(A.id==="dash"&&A.left>0){
-    const d=Math.min(11*sec,A.left),ox=m.fx,oy=m.fy;A.left-=d;[m.fx,m.fy]=moveBox_(m.fx,m.fy,A.dx*d,A.dy*d,MON_W,MON_H,blk);
+    const d=Math.min((K.speed||DASH_SPEED)*sec,A.left),ox=m.fx,oy=m.fy;A.left-=d;[m.fx,m.fy]=moveBox_(m.fx,m.fy,A.dx*d,A.dy*d,MON_W,MON_H,blk);
     if(Math.abs(m.fx-ox)+Math.abs(m.fy-oy)<d*0.3)A.left=0;
-    if(A.left<=0&&(A.n=(A.n||1)+1)<=(K.dashes||1)){const q=Math.hypot(ppx-mx,ppy-my)||1;A.dx=(ppx-mx)/q;A.dy=(ppy-my)/q;m.flip=A.dx<0;A.ms=K.wind-REAIM_MS;A.fired=false;A.popped=false;return true}   // เล็งใหม่แล้วพุ่งต่อ
+    if(A.left<=0&&(A.n=(A.n||1)+1)<=(K.dashes||1)){const q=Math.hypot(ppx-mx,ppy-my)||1;A.dx=(ppx-mx)/q;A.dy=(ppy-my)/q;m.flip=A.dx<0;A.ms=K.wind-(K.reaim||REAIM_MS);A.fired=false;A.popped=false;return true}   // เล็งใหม่แล้วพุ่งต่อ
    if(Math.random()<0.4)dust_(mx,my,1);A.ms=K.wind;[m.x,m.y]=footTile_(m.fx,m.fy);
   }
   if(A.air){   // ลอยไปหาจุดลง แล้วกระแทก

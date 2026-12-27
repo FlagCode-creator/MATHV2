@@ -60,7 +60,7 @@ async function farmInteract_(x,y){
   const ok=await askNumber({title:`💧 รดน้ำ${C.name}`,text:`ตอบให้ถูกเพื่อรดน้ำ: ${q.text}`,answer:q.answer,hint:q.hint});
   if(!ok)return;
   cr.g++;cr.w=Date.now();dailyAdd_("water");persist();SFX.heal();
-  toast(cr.g>=C.grow?`${C.name}โตเต็มที่แล้ว! กด A เพื่อเก็บเกี่ยว`:`รดน้ำแล้ว ${C.name}โตขึ้น (${cr.g}/${C.grow})`);
+  toast(cr.g>=C.grow?`${C.name}โตเต็มที่แล้ว! กด ✋ เพื่อเก็บเกี่ยว`:`รดน้ำแล้ว ${C.name}โตขึ้น (${cr.g}/${C.grow})`);
 }
 function openSeedMenu_(k){
   SFX.click();X.busy=true;X.held=null;
@@ -73,7 +73,7 @@ function openSeedMenu_(k){
 function plantSeed_(k,id){
   const C=CROPS[id];if(save.gold<C.price)return;
   save.gold-=C.price;farm_()[k]={crop:id,g:0,w:0};persist();updateExHud_();closeExMenu();SFX.item();
-  const [x,y]=k.split(",").map(Number);dust_(x*TS+8,y*TS+TS,3);toast(`ปลูก${C.name}แล้ว! กด A เพื่อรดน้ำ`);
+  const [x,y]=k.split(",").map(Number);dust_(x*TS+8,y*TS+TS,3);toast(`ปลูก${C.name}แล้ว! กด ✋ เพื่อรดน้ำ`);
 }
 
 /* ---------------- 2) ภารกิจรายวัน ---------------- */

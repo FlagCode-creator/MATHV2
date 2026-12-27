@@ -37,7 +37,7 @@ function updateCombat_(now,dt){
   if(!X)return;
   updateNightMons_(now);
   X.mons.forEach((m,i)=>{if(m.tier==null)initMon_(m,i)});
-  updateSkillButton_(now);updatePowerChip_(now);kingBar_();
+  updateSkillButton_(now);updateActButton_(now);updatePowerChip_(now);kingBar_();
   if(X.defShield===undefined)X.defShield=!!(X.m.zones&&skillLv("def")>=3);   // ทักษะป้องกันขั้น 3: กันการชนครั้งแรกหลังเข้าทุ่ง
   // มีหน้าต่างเปิด (โจทย์/บทสนทนา/เมนู): จำค่าตัวจับเวลาไว้ · ปิดแล้วเลื่อนออกไปเท่าเวลาที่หยุด (เวลาไม่ถูกกินระหว่างเปิดหน้าต่าง)
   if(X.busy){if(!X.busyAt){X.busyAt=now;X.busySnap=timerSnap_()}return}
@@ -59,7 +59,7 @@ function updateMon_(m,now,sec,ppx,ppy){
     const decay=Math.pow(0.004,sec);m.kx*=decay;m.ky*=decay;if(Math.abs(m.kx)+Math.abs(m.ky)<0.05)m.kx=m.ky=0;
   }
   const [mx,my]=footPx_(m.fx,m.fy),dist=Math.hypot(ppx-mx,ppy-my)/TS;
-  m.state=m.king?kingState_(m,dist):monStateNext_(m.state,dist,monArea_(m,X.p.x,X.p.y));
+  m.state=m.mini?miniState_(m,dist,sec*1000):monStateNext_(m.state,dist,monArea_(m,X.p.x,X.p.y));
   if(updateFoe_(m,now,sec,ppx,ppy,blk)){m.anim="attack01";[m.x,m.y]=footTile_(m.fx,m.fy);return}
   let gx=null,gy=null;
   if(m.state==="chase"){if(!boxesOverlap_(ppx,ppy,FOOT_W,FOOT_H,mx,my,...monBox_(m))){gx=ppx;gy=ppy}}   // ถึงตัวแล้วหยุด ไม่เดินทับผู้เล่น
@@ -181,8 +181,6 @@ function spawnTestMon_(tier){
 /* ====================================================================== */
 const COIN_PULL_TILES=2.5;   // เหรียญดูดเข้าหาผู้เล่นในระยะนี้ (ช่อง)
 const RESPAWN_MS=25000;
-// ปุ่ม A / Space / J: มีคน/ของให้คุยตรงหน้า → คุย · ไม่มี → ฟัน
-function actionButton_(){if(!X||X.busy)return;if(interact_())return;swing_(performance.now())}
 function swing_(now){
   if(!X||X.busy)return;
   const p=X.p;if(now<(p.nextSwing||0))return;

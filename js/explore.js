@@ -24,7 +24,7 @@ async function enterExplore(){
   checkZone_();
   if(first)await exSay_([
     {mood:"hello",text:"ยินดีต้อนรับสู่โหมดผจญภัย! ตอนนี้เธอเดินสำรวจหมู่บ้านและทุ่งหญ้าได้เองแล้ว"},
-    {mood:"explain",text:"ลากจอยด้านล่างซ้ายเพื่อเดิน กดปุ่ม A เพื่อคุย อ่านป้าย เปิดหีบ หรือโจมตีมอนสเตอร์ ปุ่มกลมสีม่วงคือสกิลประจำอาชีพ เลือกความยากแล้วตอบโจทย์ ยิ่งยากยิ่งแรง และทำลายเกราะได้ (บนคอม: ลูกศร/WASD เดิน · Space ฟัน/คุย · Z คุย · K สกิล)"},
+    {mood:"explain",text:"ลากจอยด้านล่างซ้ายเพื่อเดิน กดปุ่ม ✋ เพื่อคุย อ่านป้าย หรือเปิดหีบ (ปุ่มจะสว่างเมื่อมีอะไรให้กด) ปุ่ม ⚔️ ไว้โจมตีมอนสเตอร์ ปุ่มกลมสีม่วงคือสกิลประจำอาชีพ เลือกความยากแล้วตอบโจทย์ ยิ่งยากยิ่งแรง และทำลายเกราะได้ (บนคอม: ลูกศร/WASD เดิน · Space ฟัน · E คุย/เปิด · K สกิล)"},
     {mood:"remind",text:"ครูรออยู่ที่ลานน้ำพุกลางหมู่บ้าน มาคุยกับครูก่อนนะ แล้วครูจะบอกภารกิจแรกให้"}
   ]);
   await forestHello_();
@@ -585,14 +585,15 @@ window.addEventListener("resize",()=>{if(X&&X.running)resizeExplore_()});
 /* ====================================================================== */
 function bindExploreControls_(){
   bindJoystick_();
-  // ปุ่ม A: คุย/ตรวจสอบถ้ามีอะไรอยู่ตรงหน้า ไม่งั้นฟัน · กดค้าง = ฟันต่อเนื่อง
+  // ปุ่มดาบ (Space/J) = โจมตีอย่างเดียว กดค้างฟันต่อเนื่อง · ปุ่มมือ (E/Enter/Z) = คุย เปิดหีบ อ่านป้าย
   const ea=$("ex-a"),release=()=>{if(X)X.attackHeld=false};
-  ea.addEventListener("pointerdown",ev=>{ev.preventDefault();if(!X||X.busy)return;if(interact_())return;X.attackHeld=true;swing_(performance.now())});
+  ea.addEventListener("pointerdown",ev=>{ev.preventDefault();if(!X||X.busy)return;X.attackHeld=true;swing_(performance.now())});
+  $("ex-act").addEventListener("pointerdown",ev=>{ev.preventDefault();interact_()});
   ["pointerup","pointercancel","pointerleave"].forEach(t=>ea.addEventListener(t,release));
   $("ex-skill").addEventListener("pointerdown",ev=>{ev.preventDefault();useSkill_()});
   // ใช้ปุ่มจริงบนแป้น (ev.code) → ใช้ได้แม้เปลี่ยนแป้นเป็นภาษาไทย
   const keyDir={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",KeyW:"up",KeyS:"down",KeyA:"left",KeyD:"right"};
-  const isAttack=c=>c==="Space"||c==="KeyJ",isTalk=c=>c==="Enter"||c==="NumpadEnter"||c==="KeyZ",isSkill=c=>c==="KeyK"||c==="KeyX";
+  const isAttack=c=>c==="Space"||c==="KeyJ",isTalk=c=>c==="KeyE"||c==="Enter"||c==="NumpadEnter"||c==="KeyZ",isSkill=c=>c==="KeyK"||c==="KeyX";
   document.addEventListener("keydown",ev=>{
     if(!X||!$("screen-explore").classList.contains("active"))return;
     const c=ev.code;
@@ -600,8 +601,8 @@ function bindExploreControls_(){
     if((c==="KeyB"||c==="KeyI")&&!ev.repeat&&$("puzzle-modal").classList.contains("hidden")){ev.preventDefault();return toggleBag_()}
     if(!$("puzzle-modal").classList.contains("hidden"))return;   // หน้าต่างโจทย์รับปุ่มเอง (askTimed_)
     if(keyDir[c]){ev.preventDefault();EX_KEYS.add(keyDir[c])}
-    else if(isAttack(c)){ev.preventDefault();if(ev.repeat||X.busy)return;if(interact_())return;X.attackHeld=true;swing_(performance.now())}
-    else if(isTalk(c)){ev.preventDefault();interact_()}
+    else if(isAttack(c)){ev.preventDefault();if(ev.repeat||X.busy)return;X.attackHeld=true;swing_(performance.now())}
+    else if(isTalk(c)){ev.preventDefault();if(!ev.repeat)interact_()}
     else if(isSkill(c)){ev.preventDefault();if(!ev.repeat)useSkill_()}
   });
   document.addEventListener("keyup",ev=>{if(keyDir[ev.code])EX_KEYS.delete(keyDir[ev.code]);if(isAttack(ev.code)&&X)X.attackHeld=false});
@@ -709,6 +710,19 @@ function usePotionOnMap_(){
   const e=save.explore,max=effMaxHp();if(!(save.items.potion>0)||e.hp>=max)return;
   const h=Math.round(max*0.4);e.hp=Math.min(max,e.hp+h);save.items.potion--;persist();SFX.heal();
   toast(`🧪 ฟื้นพลัง +${h} HP`);updateExHud_();openExMenu();
+}
+// แตะกล่องชื่อ/หลอดเลือด → ดูและเปลี่ยนตัวละครได้ทันที (เกมหยุดรอ ไม่ต้องออกจากแผนที่)
+function openHeroCard_(){
+  if(!X||X.busy)return;SFX.click();X.busy=true;X.held=null;X.attackHeld=false;const e=save.explore;
+  const draw=()=>{
+    $("ex-menu-body").innerHTML=`<p class="pixel-label">HERO</p>
+      <div class="hero-top"><span class="hero-avatar">${pickerHeroImg_(save.avatar,84,save.outfit)}</span><div><h2>${esc(save.name)}</h2><p class="hero-title">Lv.${save.level} · ${esc(HERO_CLASSES[save.avatar].name)}</p>
+        <p class="hero-account">❤️ ${e.hp}/${effMaxHp()} · ⚔️ ${Math.round(effAtk()*gemAtkMul_())} · ✨ ${save.level>=PLAYER_MAX_LEVEL?"MAX":`${save.xp}/${xpToNext(save.level)}`}</p></div></div>
+      <label class="section-label">เปลี่ยนตัวละคร</label><div id="card-avatars" class="avatar-grid"></div>
+      <div class="ex-menu-row"><button type="button" class="btn btn-ghost" onclick="closeExMenu();stopExplore_();openHero('explore')">📖 ข้อมูลทั้งหมด</button><button type="button" class="btn btn-gold" onclick="closeExMenu()">▶ เล่นต่อ</button></div>`;
+    renderAvatarGrid_("card-avatars",save.avatar,a=>{save.avatar=a;X.p.pendingHit=null;persist();updateExHud_();draw()});
+  };
+  draw();$("ex-menu").classList.remove("hidden");
 }
 function closeExMenu(){$("ex-menu").classList.add("hidden");if(X)X.busy=false}
 
@@ -818,6 +832,17 @@ function interact_(){
   for(const [tx,ty] of interactTargets_(p.fx,p.fy,p.dir))if(interactAt_(tx,ty)!==NO_HIT)return true;
   return false;
 }
+// มีอะไรให้กดแอคชันตรงหน้าไหม (ให้ปุ่มมือสว่างขึ้น) · ต้องตรงกับรายการใน interactAt_
+function canAct_(){
+  if(!X||X.busy)return false;const p=X.p;
+  return interactTargets_(p.fx,p.fy,p.dir).some(([x,y])=>{
+    const o=X.objAt&&X.objAt[x+","+y],k=o&&OBJ_KINDS[o.k],pr=propAt_(x,y),t=tileAt_(x,y);
+    return !!(npcAt_(x,y)||k&&k.use||bossAt_(x,y)||pr&&pr.act||"Fskwnc".includes(t)||(t==="G"||t==="b")&&gateAt_(x,y)
+      ||X.m.board&&y===1&&x>=X.m.board[0]&&x<=X.m.board[1]||(X.m.doors||[]).some(d=>d.x===x&&d.y===y)
+      ||X.mapId==="forest"&&x===p.x&&y===p.y&&inDig_(x,y)&&act_("I2").q.open);
+  });
+}
+function updateActButton_(now){if(now-(X.actAt||0)<90)return;X.actAt=now;$("ex-act").classList.toggle("on",canAct_())}
 function interactAt_(tx,ty){
   const e=save.explore;
   const npc=npcAt_(tx,ty);if(npc)return talkNpc_(npc);
@@ -915,7 +940,7 @@ async function tryGate_(gid){
     return exSay_([who]);
   }
   let ok=false;
-  if(gid==="gA")ok=await askNumber({title:"🔒 ประตูหินแห่งการบวก",text:"ประตูสลักไว้ว่า: \"รหัสคือผลรวมของตัวเลขบนแผ่นหินสลักทั้ง 3 แผ่นในทุ่งนี้\"",answer:P.tablets.reduce((a,b)=>a+b,0),hint:"เดินหาแผ่นหินสีเทา 3 แผ่นในทุ่งบวก กด A อ่านตัวเลข แล้วนำมาบวกกันทั้งหมด"});
+  if(gid==="gA")ok=await askNumber({title:"🔒 ประตูหินแห่งการบวก",text:"ประตูสลักไว้ว่า: \"รหัสคือผลรวมของตัวเลขบนแผ่นหินสลักทั้ง 3 แผ่นในทุ่งนี้\"",answer:P.tablets.reduce((a,b)=>a+b,0),hint:"เดินหาแผ่นหินสีเทา 3 แผ่นในทุ่งบวก กด ✋ อ่านตัวเลข แล้วนำมาบวกกันทั้งหมด"});
   else if(gid==="bridge")ok=await askNumber({title:"🌉 ซ่อมสะพาน",text:`ลุงช่างไม้: "สะพานนี้ต้องใช้ไม้ ${P.planksNeed} แผ่น ตอนนี้ลุงมีอยู่ ${P.planksHave} แผ่น ต้องหาเพิ่มอีกกี่แผ่นถึงจะพอ?"`,answer:P.planksNeed-P.planksHave,hint:`ต้องใช้ − มีอยู่แล้ว = ${P.planksNeed} − ${P.planksHave}`,portrait:spriteImg("npc_carpenter",72)});
   else if(gid==="gC"){
     if(!e.key)return exSay_([{mood:"thinking",text:"ประตูนี้ล็อกด้วยแม่กุญแจทองเหลือง ต้องหากุญแจก่อน — ลองถามลุงชาวสวนเรื่องหีบสมบัติดูสิ"}]);

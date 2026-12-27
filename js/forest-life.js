@@ -92,7 +92,7 @@ OBJ_KINDS.fire={
     [[-9,-4],[-5,-1],[4,-1],[8,-4],[-7,-7],[6,-7]].forEach(([a,b])=>{R(a-2,b-2,5,4,"#181425");R(a-1,b-1,3,2,"#8b9bb4")});R(-6,-5,12,3,"#5a3420");R(-4,-7,8,3,"#8a5a32");
     if(on){const h=[9,12,10,13][t%4];R(-4,-6-h,8,h,"#e43b44");R(-3,-5-h,6,h-1,"#f77622");R(-2+t%2,-4-Math.round(h*0.7),4,Math.round(h*0.7),"#feae34");R(-1,-8,2,3,"#fee761");
       const g=c.createRadialGradient(x,y-9,2,x,y-9,34);g.addColorStop(0,"rgba(255,170,60,.5)");g.addColorStop(1,"rgba(255,120,20,0)");c.save();c.globalCompositeOperation="lighter";c.fillStyle=g;c.fillRect(x-34,y-43,68,68);c.restore()}
-    if(near_(o,3.5))tag_(x,y-24,on?"กองไฟ"+o.f.name:"กด A เพื่อจุดไฟ",{size:6,bg:on?"#fee08b":"#c0cbdc"});
+    if(near_(o,3.5))tag_(x,y-24,on?"กองไฟ"+o.f.name:"กด ✋ เพื่อจุดไฟ",{size:6,bg:on?"#fee08b":"#c0cbdc"});
   },
   use(o){fireUse_(o.f);return true}};
 async function fireUse_(f){

@@ -50,14 +50,15 @@ function spawnKing_(){
   const b=X.m.boss,a=X.m.bossArea;if(!b||!b.king||bossDone_())return;
   X.mons.push({id:"king",king:true,mini:true,stage:"E",tiny:"king",x:b.x,y:b.y,fx:b.x,fy:b.y,t:1,awake:false,zone:{id:"boss",stage:"E",x0:a.x0,x1:a.x1,y0:a.y0,y1:a.y1}});
 }
-function kingState_(m,dist){
-  if(!monArea_(m,X.p.x,X.p.y))return Math.hypot(m.fx-m.hx,m.fy-m.hy)>0.3?"return":"wander";
-  if(m.awake)return "chase";
-  if(dist<=6.5||m.hp<m.maxHp)kingWake_(m);
-  return "wander";
+// ราชาที่ยังไม่ตื่น (ตื่นแล้วดู miniState_ ใน foes.js): เข้าลานมาใกล้ หรือตีจากขอบลาน → ตื่น
+function kingState_(m,dist,near){
+  if(monArea_(m,X.p.x,X.p.y)&&dist<=6.5||near&&m.hp<m.maxHp){kingWake_(m);return "chase"}
+  return Math.hypot(m.fx-m.hx,m.fy-m.hy)>0.3?"return":"wander";
 }
 async function kingWake_(m){
-  const map=X,b=X.m.boss;m.awake=true;m.cool=1100;m.flip=X.p.fx<m.fx;
+  const map=X,b=X.m.boss;m.awake=true;m.away=0;m.cool=1100;m.flip=X.p.fx<m.fx;
+  if(map.kingMet){playBgm("boss");toast("👑 ราชาสไลม์ตื่นอีกแล้ว!");return}   // เคยเปิดตัวแล้ว: สู้ต่อได้เลย ไม่ขัดจังหวะ
+  map.kingMet=true;
   await exSay_([{sprite:b.sprite,name:b.name,pose:"angry",text:b.line}]);
   if(X!==map)return;
   X.busy=true;playBgm("boss");await bossBanner_(b.name,WORLDS[0].boss.title);if(X===map)X.busy=false;
