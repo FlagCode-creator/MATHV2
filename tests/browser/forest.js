@@ -12,9 +12,9 @@
   if (!save) { continueLast(); await sleep(600); await skipDlg(); }
   const backup = JSON.stringify(save); await enterExplore(); await sleep(600); await skipDlg();
   const e = save.explore, r = {}; Object.assign(e, { talkedFlag: true, bossDone: false, reported: false }); Object.assign(e.forest, { visited: false, bossDone: false, reported: false, seals: {}, rest: "" }); e.open.gW2 = false;
-  go("field", 108, 11, "right"); EX_STICK.x = 1; step(80); EX_STICK.x = 0; await sleep(300); await skipDlg();
-  r.gateShut = X.mapId === "field" && X.p.x === 109;
-  e.bossDone = true; e.reported = true; go("field", 108, 11, "right"); EX_STICK.x = 1; for (let i = 0; i < 120 && !X.busy; i++) step(1); EX_STICK.x = 0;
+  go("field", 208, 21, "right"); EX_STICK.x = 1; step(80); EX_STICK.x = 0; await sleep(300); await skipDlg();
+  r.gateShut = X.mapId === "field" && X.p.x === 209;
+  e.bossDone = true; e.reported = true; go("field", 208, 21, "right"); EX_STICK.x = 1; for (let i = 0; i < 120 && !X.busy; i++) step(1); EX_STICK.x = 0;
   r.entered = await until(() => X.mapId === "forest" && dlgOpen()); await skipDlg(); r.visited = e.forest.visited && e.forest.news && !X.busy && !blocked_(X.p.x, X.p.y);
   T = performance.now(); r.notBackYet = X.mapId === "forest"; EX_STICK.x = -1; for (let i = 0; i < 80 && !X.busy; i++) step(1); EX_STICK.x = 0; r.backToField = await until(() => X.mapId === "field"); await sleep(400);
   // ป้ายเดินทาง

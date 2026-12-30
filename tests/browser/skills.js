@@ -8,7 +8,7 @@
   enterExplore(); await sleep(800); await skipDlg();
   const old = { avatar: save.avatar, open: { ...save.explore.open }, kills: { ...save.explore.kills } };
   X.running = false; await sleep(50);                                    // หยุดลูปจริง เดินเฟรมเองทั้งหมด
-  const reset = (x = 8, y = 12) => { loadMap_("field", x, y, "right"); X.busy = false; X.mons = []; X.nextAmbushAt = Infinity; X.invulnUntil = 1e15; X.p._face = "right"; T = performance.now(); step(1); };
+  const reset = (x = 18, y = 15) => { loadMap_("field", x, y, "right"); X.busy = false; X.mons = []; X.nextAmbushAt = Infinity; X.invulnUntil = 1e15; X.p._face = "right"; T = performance.now(); step(1); };
   const put = (dx, dy, tier = 1, armor = 0) => { const m = spawnTestMon_(tier); m.fx = X.p.fx + dx; m.fy = X.p.fy + dy; m.pauseUntil = 1e15; m.armor = m.armorMax = armor; m.hp = m.maxHp = 100000; return m; };
   const lost = m => m.maxHp - m.hp;
 
@@ -25,10 +25,10 @@
     }
   }
   // ลูกธนูไม่ทะลุประตูหินที่ยังปิด และไม่โดนมอนในทุ่งถัดไป
-  save.avatar = "archer"; save.explore.open.gA = false; reset(20, 12);
+  save.avatar = "archer"; save.explore.open.gA = false; reset(39, 22);
   let far = put(4, 0); far.zone = X.m.zones[1]; swing_(T); step(80); ok("arrow stops at closed gate", lost(far) === 0 && !X.shots.length);
   // นินจาพุ่งไม่ทะลุประตู
-  save.avatar = "ninja"; reset(20, 12); far = put(3, 0); castSkill_(heroKit_("ninja"), 0, far, T); ok("dash stops at closed gate", X.p.fx < 22, X.p.fx);
+  save.avatar = "ninja"; reset(39, 22); far = put(3, 0); castSkill_(heroKit_("ninja"), 0, far, T); ok("dash stops at closed gate", X.p.fx < 41, X.p.fx);
   // แช่แข็ง: ขยับไม่ได้ ชนไม่เจ็บ แล้วหายเอง · หยุดเวลาเมื่อเปิดหน้าต่าง
   save.avatar = "mage_b"; reset(); let m = put(2, 0); m.pauseUntil = 0; castSkill_(heroKit_("mage_b"), 0, m, T); const fx0 = m.fx; step(60);
   ok("frozen does not move", Math.abs(m.fx - fx0) < 0.01); const left0 = m.frozenUntil - T; X.busy = true; step(300); X.busy = false; step(1); ok("freeze pauses with modal", Math.abs(m.frozenUntil - T - left0) < 60, [left0, m.frozenUntil - T]);

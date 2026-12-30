@@ -5,7 +5,7 @@
   const step = n => { for (let i = 0; i < n; i++) { T += 16; updatePlayer_(T, 16); updateCombat_(T, 16); } };
   const fill = v => { $("pz-keys").querySelectorAll("button").forEach(b => 0); [...String(v)].forEach(ch => [...$("pz-keys").children].find(b => b.textContent === (ch === "-" ? "−" : ch)).dispatchEvent(new PointerEvent("pointerdown"))); $("pz-ok").click(); };
   try {
-    save.bag = fillBag_(null); await loadMap_("field", 16, 12, "right"); X.mons = []; X.coins = []; X.nextAmbushAt = Infinity; X.invulnUntil = 1e15; X.busy = false;
+    save.bag = fillBag_(null); await loadMap_("field", 22, 14, "right"); X.mons = []; X.coins = []; X.nextAmbushAt = Infinity; X.invulnUntil = 1e15; X.busy = false;
     // ดรอปจากการปราบจริง + เดินไปเก็บ
     const m = spawnTestMon_(3); m.tiny = "fmA"; m.stage = "A"; m.armor = 0; m.armorMax = 1; m.hp = 1; hitMon_(m, 99, X.p.fx * 16, X.p.fy * 16, T); step(2);
     ok("armored kill drops materials", X.coins.filter(c => c.it && c.it.mat === "jelly").length >= 1, X.coins.length);
@@ -19,7 +19,7 @@
     save.items.potion = 1; save.explore.hp = 10; openBag_("use"); bagUseItem_("potion"); ok("potion heals", save.explore.hp > 10 && save.items.potion === 0); bagUseItem_("potion"); ok("no free potion", save.items.potion === 0);
     save.items.shield = 2; bagUseItem_("shield"); bagUseItem_("shield"); ok("only one shield at a time", X.defShield === true && save.items.shield === 1, save.items.shield);
     save.items.tonic = 1; bagUseItem_("tonic"); ok("tonic doubles attack for 20 s", X.powerUntil - T >= 19999); closeExMenu();
-    await loadMap_("field", 16, 12, "right"); X.mons = []; X.invulnUntil = 1e15; ok("shield and tonic survive a map change", X.defShield === true && X.powerUntil > T); X.powerUntil = 0; X.defShield = false;
+    await loadMap_("field", 22, 14, "right"); X.mons = []; X.invulnUntil = 1e15; ok("shield and tonic survive a map change", X.defShield === true && X.powerUntil > T); X.powerUntil = 0; X.defShield = false;
     // คราฟต์: ผิด → ของอยู่ครบ · ยกเลิก → ของอยู่ครบ · ถูก → ได้ของ
     save.bag.mats = { jelly: 7 }; save.items.potion = 0; openBag_("mat"); craftQty_("potion", 1); const cq = craftQuestion_; let q; craftQuestion_ = (...a) => q = cq(...a);
     craftStart_("potion"); await sleep(30); ok("craft asks a question", !$("puzzle-modal").classList.contains("hidden")); fill(q.answer + 1); await sleep(30); ok("wrong answer keeps materials", save.bag.mats.jelly === 7 && save.items.potion === 0); $("pz-cancel").click(); await sleep(60); ok("cancel keeps materials", save.bag.mats.jelly === 7 && !!document.querySelector(".bag-body"));
@@ -32,6 +32,6 @@
     // เซฟเก่าที่ไม่มีกระเป๋า
     const old = JSON.parse(keep); delete old.bag; ok("old save gets a bag", JSON.stringify(fillBag_(old.bag)) === JSON.stringify(fillBag_(null)));
     ok("no error logged", !localStorage.getItem("mq2_last_error"), localStorage.getItem("mq2_last_error"));
-  } catch (e) { bad.push("CRASH " + e.stack) } finally { performance.now = T0; Object.keys(save).forEach(k => delete save[k]); Object.assign(save, JSON.parse(keep)); persist(); X.coins = []; await loadMap_("field", 16, 12, "right"); }
+  } catch (e) { bad.push("CRASH " + e.stack) } finally { performance.now = T0; Object.keys(save).forEach(k => delete save[k]); Object.assign(save, JSON.parse(keep)); persist(); X.coins = []; await loadMap_("field", 22, 14, "right"); }
   return JSON.stringify({ pass: Object.keys(R).length - bad.length, bad, R: bad.length ? R : undefined });
 })()

@@ -48,7 +48,7 @@ test("zones have no walkable islands a monster could respawn on", () => {
 test("15 seeds: all reachable, tree seeds only through the passage, none on an object or path", () => {
   assert.equal(F.SEEDS.length, 15); assert.equal(new Set(F.SEEDS.map(s => s.id)).size, 15);
   assert.deepEqual(["forest", "field", "village"].map(m => F.SEEDS.filter(s => s.map === m).length), [8, 4, 3]);
-  const start = { village: [19, 12], field: [1, 11], forest: [1, 47] }, all = { field: ["gA", "bridge", "gC", "gD", "gE"], forest: ["gW2"] };
+  const start = { village: [19, 12], field: [1, 21], forest: [1, 47] }, all = { field: ["gA", "bridge", "gC", "gD", "gE"], forest: ["gW2"] };
   for (const s of F.SEEDS) {
     const m = F.EXPLORE_MAPS[s.map], t = m.rows[s.y][s.x], seen = reach(s.map, start[s.map], { open: all[s.map] }), noTree = reach(s.map, start[s.map], { open: all[s.map], shut: "t" });
     assert.ok(".,v".includes(t), `${s.id} sits on '${t}'`);
@@ -72,7 +72,7 @@ test("secret rooms are only found through the tree passages, and warps land on o
 
 test("the field exit to the forest needs the boss gate", () => {
   const five = ["gA", "bridge", "gC", "gD", "gE"];
-  assert.ok(!reach("field", [1, 11], { open: five }).has("111,11")); assert.ok(reach("field", [1, 11], { open: [...five, "gForest"] }).has("111,11"));
+  assert.ok(!reach("field", [1, 21], { open: five }).has("211,21")); assert.ok(reach("field", [1, 21], { open: [...five, "gForest"] }).has("211,21"));
 });
 
 test("regions map every adventure map to its zones", () => {

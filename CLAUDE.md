@@ -20,7 +20,7 @@ V1 อยู่ที่ repo `FlagCode-creator/Mathematics-Challenge` — **ห
 | `js/custom-assets.js` | โหลดภาพใหญ่จาก `assets/custom/manifest.json` (portraits, sprites, talk, expressions, poses, backgrounds, characters) |
 | `js/fx.js` | เอฟเฟกต์ต่อสู้ (ภาพเคลื่อนไหวจาก Super Pixel Effects ใน `assets/fx/`, `spriteFx_`): เปลี่ยนฉาก, โจมตีตามอาชีพ, คริติคอล cut-in, มอนแตก, ป้ายบอส |
 | `js/icons.js` | แทนอีโมจิด้วยไอคอนพิกเซล (`assets/icons`) อัตโนมัติ |
-| `js/explore-data.js` | แผนที่ `village` (40×24) และ `field` (112×24), NPC, ประตู, ปริศนา, โซน A–E |
+| `js/explore-data.js` | แผนที่ `village` (40×24) และ `field` (212×44), NPC, ประตู, ปริศนา, โซน A–E, รัง `den` (`flags` = เสาธง) — แถวแผนที่ทุ่ง**สร้างจาก `python tools/make_field.py`** (ห้ามแก้มือ) ย้ายวัตถุต้องแก้ตำแหน่งทั้งสองไฟล์ให้ตรงกัน แล้วรัน `node --test` |
 | `js/forest-data.js` | ป่าเศษส่วน (144×96, โซน F–I, รังมินิบอส `den`, เขตสงบ `quiet`) + ห้องลับ `hollow` `seqroom` · ตำแหน่งปริศนา `FOREST_OBJS` · เมล็ดทอง `SEEDS` · `REGIONS` (ดินแดนของแต่ละแผนที่) · โทนสี `themeAt_` — แถวแผนที่ป่า**สร้างจาก `python tools/make_forest.py`** (ห้ามแก้มือ) |
 | `js/forest-extra.js` | ตำแหน่ง/บทพูดของกิจกรรม ชาวป่า (`FOLK`) กองไฟ (`FIRES`) ของตกแต่ง (`DECO`) — ย้ายของแล้วรัน `node --test` ตรวจว่าไม่ทับทาง/ต้นไม้ |
 | `js/activity-core.js` | กฎล้วนของกิจกรรม 8 อย่าง (`newAct_`, ตรวจคำตอบ), `fillForest_` เติมเซฟ, `zoneTasks_` นับ 9 อย่างต่อโซน |
@@ -66,8 +66,10 @@ V1 อยู่ที่ repo `FlagCode-creator/Mathematics-Challenge` — **ห
 - **ท่าหันหน้า/หันหลัง** ของตัวผู้เล่น 12 ตัว: `heroes.png` มี 36 แถว (ข้าง/หน้า/หลัง อย่างละ 12) วาดใน `turned()` ของ `tools/make_sprites.py` · `heroRow_(avatar,outfit,view)` view 1 = เดินลง 2 = เดินขึ้น · ตอนฟันใช้ภาพหันข้างเสมอ
 - **ลดการโดนชน** (`monMood_`, `monStateNext_`): ทางเดินดิน/สะพานปลอดภัย (`onRoad_`) มอนไม่ไล่และไม่ขึ้นทาง เว้นแต่เพิ่งโดนตี 6 วิ · มองเห็น 3.2 ช่อง เลิกไล่ที่ 5 · ขึ้น ! ก่อนไล่ · ไล่พร้อมกันไม่เกิน 2 ตัว · ชนแล้วถอย 5 วิ · เกิดใหม่ 40 วิ ใกล้ที่เดิม · วัดด้วย `tests/browser/encounter.js` (ครั้ง/นาที)
 
+- **ขยายทุ่งหญ้า** (`docs/superpowers/specs/2026-12-30-field-expansion-design.md`): โซนละราว 40×40 มอนเท่าเดิม, ทางดินแยกถึงทุกจุด, รังอยู่มุมโซน, หีบโจทย์เพิ่ม 5 ใบ (`qA`–`qE`) · วาดทีละชิ้นแบบป่า · เปลี่ยนแผนที่ทุ่งอีกให้เพิ่ม `FIELD_MAP_V`
+
 ## งานที่ยังเหลือ
-- **ขยายแผนที่ทุ่งหญ้า** (ผู้ใช้บอกว่าโซนแคบ): เสนอแบบแล้ว รออนุมัติ
+- จุดพัก/แผนที่ย่อของทุ่งหญ้าแบบในป่า (แพ้ราชาสไลม์แล้วต้องเดินจากหมู่บ้านราว 41 วินาที) — เสนอแล้ว ยังไม่ได้ตกลง
 - ฟันขึ้น/ลงตามทิศที่หัน (ตอนนี้ท่าโจมตีหันข้างเสมอ ต้องแก้ hitbox ด้วย) — ยังไม่ได้ตกลง
 - ต้นไม้ยักษ์พันส่วนสู้บนแผนที่แบบราชาสไลม์ (ยังไม่ได้ตกลง)
 - นำระบบกิจกรรม/ชาวป่าของป่าไปใช้กับทุ่งหญ้า 5 โซน (ยังไม่ได้ตกลงรายละเอียด)
@@ -79,7 +81,7 @@ V1 อยู่ที่ repo `FlagCode-creator/Mathematics-Challenge` — **ห
 ```bash
 python3 -m http.server 8766   # ในโฟลเดอร์ repo (รันเป็น background)
 node --test "tests/*.test.mjs"   # ทดสอบกฎการต่อสู้ ท่าอาชีพ แผนที่ป่า ปริศนา และชื่อฟังก์ชันซ้ำข้ามไฟล์
-# tests/browser/*.js (skills boss-flee busy-timers keyboard forest puzzles secrets activities foes hitbox items fieldboss buttons safepath · encounter = วัดความถี่ที่โดนชน): เข้าเกมแล้วรันใน console → eval(await (await fetch("tests/browser/skills.js")).text())
+# tests/browser/*.js (skills boss-flee busy-timers keyboard forest puzzles secrets activities foes hitbox items fieldboss buttons safepath fieldmap · encounter = วัดความถี่ที่โดนชน): เข้าเกมแล้วรันใน console → eval(await (await fetch("tests/browser/skills.js")).text())
 ```
 ถ้าแท็บเบราว์เซอร์ถูกซ่อน `requestAnimationFrame` จะหยุด → ในสคริปต์ทดสอบให้เรียก `updatePlayer_(t,16); updateCombat_(t,16); updateNpcs_(t)` เองทีละเฟรม
 ใช้ Playwright กับ Chromium ที่ติดตั้งไว้ (`executablePath: "/opt/pw-browsers/chromium"`)

@@ -16,7 +16,7 @@
       X.p.pendingHit = null; tap("ex-act"); await sleep(20); ok(n + " action button reads", !$("dialog").classList.contains("hidden") && !X.p.pendingHit, [x, y]); await skip(); await sleep(30);
       key("KeyE"); await sleep(20); ok(n + " E reads", !$("dialog").classList.contains("hidden")); await skip(); await sleep(30);
     }
-    await at(16, 12, "down"); X.actAt = 0; updateActButton_(performance.now()); ok("action button dim in the open", !$("ex-act").classList.contains("on"));
+    await at(22, 14, "down"); X.actAt = 0; updateActButton_(performance.now()); ok("action button dim in the open", !$("ex-act").classList.contains("on"));
     // กล่องชื่อ → การ์ดตัวละคร
     save.avatar = "warrior"; updateExHud_(); const hp = save.explore.hp, pos = [X.p.fx, X.p.fy], map = X; $("ex-name").click(); const open = !$("ex-menu").classList.contains("hidden"); ok("card opens and pauses", open && X.busy && $("card-avatars").children.length === AVATARS.length);
     const i = AVATARS.indexOf("mage"); $("card-avatars").children[i].click(); ok("hero changed in place", save.avatar === "mage" && $("card-avatars").children[i].className === "sel" && X === map && save.explore.hp === hp, save.avatar); closeExMenu(); updateSkillButton_(performance.now()); ok("game goes on with the new skill", !X.busy && $("ex-skill").dataset.icon === heroKit_("mage").skill.icon && X.p.fx === pos[0]);

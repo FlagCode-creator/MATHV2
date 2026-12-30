@@ -103,7 +103,7 @@ EXPLORE_MAPS.forest={
 "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT~~~TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
 "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT~~~TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"/*END*/],
   spawn:{x:3,y:47},
-  warps:[{x:0,y:47,to:"field",tx:109,ty:11,dir:"left"},{x:0,y:48,to:"field",tx:109,ty:12,dir:"left"},
+  warps:[{x:0,y:47,to:"field",tx:209,ty:21,dir:"left"},{x:0,y:48,to:"field",tx:209,ty:22,dir:"left"},
     {x:66,y:31,to:"hollow",tx:5,ty:7,dir:"up"},{x:106,y:58,to:"seqroom",tx:5,ty:7,dir:"up",need:"fib"}],
   npcs:[],
   // monsters: [x,y] = ชนิดหลักของโซน · [x,y,2] = ชนิดที่ 2 (ท่าโจมตีพิเศษ ดู js/foes.js) · den = รังมินิบอส
@@ -178,10 +178,10 @@ const SEEDS=[
   {id:"v1",map:"village",x:20,y:21,how:"dig",hint:"ใต้ลานน้ำพุในหมู่บ้านเรา มีอะไรวาบ ๆ อยู่บนพื้นหญ้านะ"},
   {id:"v2",map:"village",x:36,y:8,how:"bush",hint:"พุ่มไม้ข้างบ้านหนูสั่นเองได้ด้วย ลองฟันดูสิ"},
   {id:"v3",map:"village",x:39,y:20,how:"tree",hint:"ขอบป่าทางตะวันออกของหมู่บ้าน มีต้นไม้ที่ใบร่วงไม่หยุดเลย"},
-  {id:"f1",map:"field",x:9,y:20,how:"dig",hint:"ทุ่งบวกด้านล่าง ใกล้ ๆ รั้ว มีประกายวาบบนพื้น"},
-  {id:"f2",map:"field",x:24,y:3,how:"bush",hint:"มุมบนซ้ายของทุ่งลบ มีพุ่มไม้ที่ขยับเอง"},
-  {id:"f3",map:"field",x:74,y:20,how:"rock",hint:"แถวบ่อปลาในทุ่งหาร มีหินก้อนหนึ่งมีรอยแตกสีทอง"},
-  {id:"f4",map:"field",x:95,y:0,how:"tree",hint:"ทุ่งผสม ขอบป่าด้านบน ใบไม้ร่วงผิดปกติอยู่ต้นหนึ่ง"},
+  {id:"f1",map:"field",x:16,y:35,how:"dig",hint:"ทุ่งบวกด้านล่าง ใกล้ ๆ รั้ว มีประกายวาบบนพื้น"},
+  {id:"f2",map:"field",x:45,y:5,how:"bush",hint:"มุมบนซ้ายของทุ่งลบ มีพุ่มไม้ที่ขยับเอง"},
+  {id:"f3",map:"field",x:125,y:12,how:"rock",hint:"แถวบ่อปลาในทุ่งหาร มีหินก้อนหนึ่งมีรอยแตกสีทอง"},
+  {id:"f4",map:"field",x:186,y:0,how:"tree",hint:"ทุ่งผสม ขอบป่าด้านบน ใบไม้ร่วงผิดปกติอยู่ต้นหนึ่ง"},
   {id:"s1",map:"forest",x:20,y:2,how:"tree",hint:"เหนือดงเห็ด มีต้นไม้ที่เดินลอดเข้าไปได้"},
   {id:"s2",map:"forest",x:16,y:50,how:"dig",hint:"ทางเข้าป่า เดินชิดขอบล่างไว้ แล้วมองพื้นดี ๆ"},
   {id:"s3",map:"forest",x:49,y:71,how:"bush",hint:"ทุ่งผึ้งฝั่งขวา มีพุ่มไม้ขี้ตกใจ"},
@@ -208,8 +208,8 @@ const EGGS=[
   put("village",36,10,"s");v.signs.push({x:36,y:10,travel:"forest"});
   put("village",10,9,"w");
   put("village",38,20,"t");put("village",39,20,",");
-  put("field",95,1,"t");put("field",95,0,",");
-  [11,12].forEach(y=>{put("field",110,y,"G");put("field",111,y,":");f.warps.push({x:111,y,to:"forest",tx:1,ty:y+36,dir:"right"})});
-  f.gates.gForest={cells:[[110,11],[110,12]],byBoss:true};      // เปิดเองเมื่อปราบราชาสไลม์
+  put("field",186,1,"t");put("field",186,0,",");
+  [21,22].forEach(y=>{put("field",210,y,"G");put("field",211,y,":");f.warps.push({x:211,y,to:"forest",tx:1,ty:y+26,dir:"right"})});
+  f.gates.gForest={cells:[[210,21],[210,22]],byBoss:true};      // เปิดเองเมื่อปราบราชาสไลม์
   f.boss.name="ราชาสไลม์ตัวเลข";f.boss.line="บึ๋ง บึ๋ง! ข้าคือราชาแห่งทุ่งหญ้าจำนวน! ใครกล้ามาท้าทายข้า?!";
 })();

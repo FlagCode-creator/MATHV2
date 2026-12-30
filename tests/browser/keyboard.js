@@ -10,7 +10,7 @@
   const step = n => { for (let i = 0; i < n && X; i++) { T += 16; updatePlayer_(T, 16); updateCombat_(T, 16); updateNpcs_(T); } };
   if (!save) { continueLast(); await sleep(600); await skipDlg(); }
   enterExplore(); await sleep(800); await skipDlg();
-  loadMap_("field", 8, 12, "right"); X.busy = false; X.mons = []; X.skillReadyAt = 0; X.nextAmbushAt = Infinity; T = performance.now(); step(1);
+  loadMap_("field", 18, 15, "right"); X.busy = false; X.mons = []; X.skillReadyAt = 0; X.nextAmbushAt = Infinity; T = performance.now(); step(1);
   const m = spawnTestMon_(1); m.fx = X.p.fx + 2; m.fy = X.p.fy; m.pauseUntil = 1e15; X.invulnUntil = 1e15;
   let lastQ = null; const pick = pickForLevel_; window.pickForLevel_ = function () { lastQ = pick.apply(this, arguments); return lastQ; };
   key("keydown", "KeyK", "า"); key("keyup", "KeyK", "า"); await sleep(100);

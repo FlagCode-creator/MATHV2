@@ -13,7 +13,7 @@
     let hits=0,first=null,chased=0,n=0,maxCh=0;
     const cells=[];for(let y=z.y0;y<=z.y1;y++)for(let x=z.x0;x<=z.x1;x++)cells.push([x,y]);
     for(let rep=0;rep<4;rep++){
-      loadMap_(map,2,11,"right");X.running=false;X.busy=false;X.nextAmbushAt=Infinity;
+      loadMap_(map,EXPLORE_MAPS[map].spawn.x,EXPLORE_MAPS[map].spawn.y,"right");X.running=false;X.busy=false;X.nextAmbushAt=Infinity;
       const free=cells.filter(([x,y])=>!playerBlocked_(x,y)&&!(z.den&&inRect_(z.den,x,y))&&(mode!=="road"||onRoad_t(x,y)));if(free.length<5)return null;
       const far=free.filter(([x,y])=>X.mons.every(m=>Math.hypot(m.x-x,m.y-y)>5.5)||mode==="road"),s=(far.length?far:free)[Math.floor(rnd()*(far.length||free.length))];
       X.p.fx=X.p.x=s[0];X.p.fy=X.p.y=s[1];X.p.vx=X.p.vy=0;X.invulnUntil=0;let route=[],t0=T,nx=0;

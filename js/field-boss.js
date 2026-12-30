@@ -4,7 +4,7 @@
 
 /* ---------------- ลานรัง: พื้นดิน + เสาธงเครื่องหมายคณิต ---------------- */
 const DEN_SIGN={A:"+",B:"−",C:"×",D:"÷",E:"="},DEN_COL={A:["#2f8a3a","#63c74d"],B:["#4d2a8a","#8a5ad0"],C:["#a02a80","#e85ac0"],D:["#a01e30","#e8505a"],E:["#6a4020","#b8763a"]};
-const FIELD_OBJS=[["A",11,16],["A",20,16],["B",27,8],["B",37,8],["C",52,14],["C",61,14],["D",73,14],["D",82,14],["E",87,14],["E",98,14]].map(([z,x,y])=>({k:"den",z,x,y,solid:true}));
+const FIELD_OBJS=EXPLORE_MAPS.field.zones.flatMap(z=>z.den.flags.map(([x,y])=>({k:"den",z:z.id,x,y,solid:true})));
 OBJ_KINDS.den={
   use(o){const n=FOE["mb"+o.z].name;exSay_([kru_("determined",save.explore.mini[o.z]?`รังของ${n} เธอเคยชนะมาแล้ว จะเข้าไปซ้อมมืออีกก็ได้`:`ข้างหน้าเป็นรังของ${n} ไม่ต้องสู้ก็ไปต่อได้ แต่ถ้าชนะครั้งแรกจะได้อัญมณี 1 เม็ด`)]);return ""},
   draw(c,x,y,o,now){

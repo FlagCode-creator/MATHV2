@@ -160,8 +160,7 @@ function buildBase_(){
     if(X.m.interior&&typeof paintInteriorBase_==="function")paintInteriorBase_(c,X.m);
     if(farmReady_())paintForest_(c);
     // บ้านภาพ Farm RPG กว้าง 4.5 ช่อง: ช่องบ้านที่เหลือ (ยังเดินไม่ได้) ปลูกพุ่มไม้ไว้
-    if(farmReady_())houses.forEach((h,i)=>{const r=farmHouseRect_(h,i);
-      for(let y=h.y0+1;y<=h.y1;y++)for(let x=h.x0;x<=h.x1;x++){const cx=x*TS+8;if(cx>r.x+2&&cx<r.x+r.w-2)continue;c.drawImage(tallCanvas("bush",(x+y)%2),x*TS,y*TS)}});
+    if(farmReady_())houses.forEach((h,i)=>houseBushes_(c,h,i));
     return cv;
   });
   X.houses=houses;X.fountains=null;
@@ -176,7 +175,7 @@ function chunkReset_(){
   const st={},add=(x,y,v)=>{const k=Math.floor(x/CHUNK)+","+Math.floor(y/CHUNK);st[k]=(st[k]||"")+v},e=save.explore;
   Object.entries(X.m.gates||{}).forEach(([gid,g])=>{if(gateOpen_(gid))g.cells.forEach(([x,y])=>add(x,y,"G"+x+y))});
   (X.m.chests||[]).forEach(c=>{if(e.chests[c.id])add(c.x,c.y,c.id)});
-  X.chunkState=st;X.base=[true,true];X.houses=[];X.fountains=null;
+  X.chunkState=st;X.base=[true,true];X.houses=findHouses_(X.m.rows);X.fountains=null;
   if(!farmReady_())whenFarmReady_(()=>{if(X)buildBase_()});
 }
 function chunkAt_(cx,cy){
@@ -193,15 +192,17 @@ function* paintChunk_(cx,cy){
   const buf=new PixBuf((x1-x0+1)*TS,(y1-y0+1)*TS,x0*TS,y0*TS);let wet=false;
   const layer=function*(frame){
     for(let y=y0;y<=y1;y++){INTERIOR_=false;CAVE_="";for(let x=x0;x<=x1;x++){const w=WATERY.has(T(x,y));if(w)wet=true;if(frame&&!w)continue;groundTheme_(themeAt_(X.mapId,x,y));paintGround_(buf,x,y,frame,T)}groundTheme_("");yield}
+    if(!farmReady_())X.houses.forEach((h,i)=>paintHouse_(buf,h,X.m.rows,i+2));
     const cv=document.createElement("canvas");cv.width=buf.w;cv.height=buf.h;const c=cv.getContext("2d");c.imageSmoothingEnabled=false;c.putImageData(buf.img,0,0);c.translate(-x0*TS,-y0*TS);
     for(let y=y0-1;y<=y1+1;y++)for(let x=x0-1;x<=x1+1;x++){
       if(x<0||y<0||x>=X.W||y>=X.H)continue;const ch=T(x,y);
       if(ch==="q"){c.drawImage(themed_("bush",Math.floor(hash2_(x,y,5)*2),themeAt_(X.mapId,x,y)),x*TS,y*TS);continue}
       if(ch==="G")continue;
+      if(farmReady_()&&ch==="f"){drawFarmFence_(c,x,y,T);continue}
       if(farmReady_()&&(ch==="c"||ch==="C")){c.drawImage(farmImg_("chest"),8,ch==="c"?3:19,16,16,x*TS,y*TS,16,16);continue}
       const o=OBJ_OF[ch]&&spriteCanvas(OBJ_OF[ch]);if(o)c.drawImage(o,x*TS-1,y*TS-1);
     }
-    if(farmReady_())paintForest_(c,x0-3,y0-3,x1+3,y1+3);
+    if(farmReady_()){paintForest_(c,x0-3,y0-3,x1+3,y1+3);X.houses.forEach((h,i)=>houseBushes_(c,h,i))}
     return cv;
   };
   const a=yield* layer(0);return [a,wet?yield* layer(1):a];
@@ -261,6 +262,8 @@ function drawBridgeBuild_(c,camX,camY,now){
     if(drop>0&&drop<0.3)dust_(x+camX+2,by*TS+TS,1)}});
 }
 // ตำแหน่งภาพบ้าน: ประตูในภาพตรงกับช่องประตู (D) ของแผนที่ · บ้านลำดับคี่กลับด้าน
+function houseBushes_(c,h,i){const r=farmHouseRect_(h,i);
+  for(let y=h.y0+1;y<=h.y1;y++)for(let x=h.x0;x<=h.x1;x++){const cx=x*TS+8;if(cx>r.x+2&&cx<r.x+r.w-2)continue;c.drawImage(tallCanvas("bush",(x+y)%2),x*TS,y*TS)}}
 function farmHouseRect_(h,i){
   const d=(X.m.doors||[]).find(d=>d.x>=h.x0&&d.x<=h.x1&&d.y>=h.y0&&d.y<=h.y1),dx=d?d.x:Math.round((h.x0+h.x1)/2),dy=d?d.y:h.y1;
   return {x:dx*TS+8-(i%2?FARM_HOUSE.w-FARM_HOUSE.doorCx:FARM_HOUSE.doorCx),y:(dy+1)*TS-FARM_HOUSE.doorBottom,w:FARM_HOUSE.w,dy};

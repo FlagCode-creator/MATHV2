@@ -73,7 +73,7 @@ async function zoneChest_(ch){
     return give(80,["potion","fifty"],"🧪 ยาฟื้นพลัง และ 🔮 ลูกแก้ว 50/50");
   }
   if(ch.kind==="free")return give(50,["potion"],"และ 🧪 ยาฟื้นพลัง");
-  const r=await askSecret_("🧰 หีบแห่งป่า",`ตอบโจทย์เรื่อง${TOPICS[ch.z]}ให้ถูก 1 ข้อ แล้วหีบจะเปิด ตอบผิดก็ลองใหม่ได้`,ch.z,1);
+  const r=await askSecret_(FOREST_ZONES.includes(ch.z)?"🧰 หีบแห่งป่า":"🧰 หีบแห่งทุ่งหญ้า",`ตอบโจทย์เรื่อง${TOPICS[ch.z]}ให้ถูก 1 ข้อ แล้วหีบจะเปิด ตอบผิดก็ลองใหม่ได้`,ch.z,1);
   if(r===false)toast("หีบยังล็อกอยู่ ลองข้อใหม่ได้เลย");
   return r===true?give(40,["time"],"และ ⏳ นาฬิกาทราย"):"";
 }

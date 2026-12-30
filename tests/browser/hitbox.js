@@ -5,7 +5,7 @@
   enterExplore(); await sleep(800);
   const oldSave = JSON.stringify(save), real = performance.now.bind(performance); let T = real() + 50, checks = 0;
   const persist0 = window.persist; window.persist = () => {};
-  X.running = false; await sleep(50); loadMap_("field", 16, 12, "right"); performance.now = () => T;
+  X.running = false; await sleep(50); loadMap_("field", 22, 14, "right"); performance.now = () => T;
   const step = (n, f) => { for (let i = 0; i < n; i++) { T += 16; if (f) f(i); updatePlayer_(T, 16); updateCombat_(T, 16); } };
   const reset = (k = "warrior") => { save.avatar = k; save.explore.hp = 9999; EX_KEYS.clear(); Object.assign(X, { mons: [], coins: [], shots: [], foeShots: [], later: [], rings: [], stopUntil: 0, nextAmbushAt: Infinity, invulnUntil: 1e15, busy: false }); Object.assign(X.p, { fx: 16, fy: 12, x: 16, y: 12, vx: 0, vy: 0, dir: "right", _face: "right", swingUntil: 0, nextSwing: 0, pendingHit: null }); };
   const put = (dx, dy) => { const m = spawnTestMon_(1); m.fx = 16 + dx; m.fy = 12 + dy; m.x = m.hx = Math.round(m.fx); m.y = m.hy = Math.round(m.fy); m.hp = m.maxHp = 9e5; m.pauseUntil = 1e15; return m; };
@@ -27,7 +27,7 @@
     reset(); m = put(4, 0); castSkill_(heroKit_("warrior"), 1, m, T); let front = 0; for (let i = 0; i < 90 && !hurt(m); i++) { if (X.shots[0]) front = X.shots[0].x + 1; step(1); } const gap = m.fx * 16 + 8 - b() - front; ck("sword wave touches before it hits", hurt(m) && gap < 5, gap);
     let through = 0, dashes = 0; for (let y = 3; y < 21; y += 2) for (let x = 9; x < 100; x += 4) { if (blocked_(x, y)) continue; for (let a = 0; a < 360; a += 45) {   // พุ่งเงาต้องไปถึงตัวจริง ไม่ตีข้ามกำแพง
       const tx = Math.round(x + Math.cos(a * Math.PI / 180) * 4), ty = Math.round(y + Math.sin(a * Math.PI / 180) * 4), z = X.m.zones.find(q => inZone_(q, x, y)); if (!z || !inZone_(z, tx, ty) || blocked_(tx, ty)) continue;
-      reset("ninja"); Object.assign(X.p, { fx: x, fy: y, x, y }); m = put(tx - 16, ty - 12); m.zone = z; if (!skillTarget_(heroKit_("ninja").skill)) continue; castSkill_(heroKit_("ninja"), 1, m, T); dashes++; if (!hurt(m) || Math.hypot(m.fx - X.p.fx, m.fy - X.p.fy) * 16 > b() + 28) through++; } }
+      reset("ninja"); Object.assign(X.p, { fx: x, fy: y, x, y }); m = put(tx - 22, ty - 14); m.zone = z; if (!skillTarget_(heroKit_("ninja").skill)) continue; castSkill_(heroKit_("ninja"), 1, m, T); dashes++; if (!hurt(m) || Math.hypot(m.fx - X.p.fx, m.fy - X.p.fy) * 16 > b() + 28) through++; } }
     ck("dash reaches everything it hits", dashes > 200 && !through, [dashes, through]);
     reset(); m = put(3, 0); m.zone = X.m.zones[1]; ck("skills ignore other fields", !skillTarget_({ type: "meteor", range: 7 }));
     reset(); X.p.fx = 16.4; step(1); hurtPlayer_(0, X.p.fx - 1, X.p.fy, T); step(2); ck("knockback updates the saved tile", X.p.x === 17 && save.explore.x === 17, [X.p.x, save.explore.x]);

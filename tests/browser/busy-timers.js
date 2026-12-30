@@ -9,7 +9,7 @@
   const step = n => { for (let i = 0; i < n && X; i++) { T += 16; updatePlayer_(T, 16); updateCombat_(T, 16); updateNpcs_(T); } };
   if (!save) { continueLast(); await sleep(600); await skipDlg(); }
   enterExplore(); await sleep(800); await skipDlg();
-  loadMap_("field", 8, 12, "right"); X.busy = false; X.mons = []; X.coins = []; T = performance.now(); step(1);
+  loadMap_("field", 18, 15, "right"); X.busy = false; X.mons = []; X.coins = []; T = performance.now(); step(1);
   const [px, py] = footPx_(X.p.fx, X.p.fy);
   X.powerUntil = T + 15000; X.nextAmbushAt = T + 30000;
   X.coins.push({ wx: px + 200, wy: py, vx: 0, vy: 0, gold: 5, t0: T });           // ไกลเกินระยะดูด

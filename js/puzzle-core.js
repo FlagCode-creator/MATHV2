@@ -87,6 +87,7 @@ function fillExplore_(e,rand=Math.random){
   if(typeof fillForest_==="function")fillForest_(e,rand);      // กิจกรรม ชาวป่า กองไฟ แผนที่ (js/activity-core.js)
   // แผนที่ป่าผืนใหม่: ตำแหน่งที่บันทึกไว้ในผืนเก่าใช้ไม่ได้แล้ว → เริ่มที่หน้าป่า
   if(typeof FOREST_MAP_V!=="undefined"&&f.mapV!==FOREST_MAP_V){f.mapV=FOREST_MAP_V;if(e.map==="forest"){const sp=EXPLORE_MAPS.forest.spawn;e.x=sp.x;e.y=sp.y;e.px=e.py=null}}
+  if(typeof FIELD_MAP_V!=="undefined"&&e.fieldV!==FIELD_MAP_V){e.fieldV=FIELD_MAP_V;if(e.map==="field"){const sp=EXPLORE_MAPS.field.spawn;e.x=sp.x;e.y=sp.y;e.px=e.py=null}}
   if(allSeals_(f.seals))e.open.gW2=true;                       // ปิดเกมระหว่างประตูกำลังเปิด
   return e;
 }

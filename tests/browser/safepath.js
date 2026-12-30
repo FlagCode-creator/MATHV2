@@ -5,9 +5,9 @@
   try {
     X.running = false; await new Promise(r => setTimeout(r, 60)); performance.now = () => T;
     const go = (x, y, mx, my) => { loadMap_("field", x, y, "down"); X.running = false; X.busy = false; X.nextAmbushAt = Infinity; save.explore.hp = effMaxHp(); step(1); const m = X.mons.find(m => m.zone.id === "A" && !m.mini && !m.night); X.mons = [m]; m.fx = m.x = m.hx = mx; m.fy = m.y = m.hy = my; m.armor = 0; m.state = "wander"; m.pauseUntil = 0; X.invulnUntil = 0; return m; };
-    let m = go(14, 11, 14, 9); step(300); ok("no chase while on the path", m.state !== "chase" && save.explore.hp === effMaxHp(), m.state); ok("monster stays off the path", !onRoad_(m.x, m.y), [m.x, m.y]);
+    let m = go(12, 21, 12, 19); step(300); ok("no chase while on the path", m.state !== "chase" && save.explore.hp === effMaxHp(), m.state); ok("monster stays off the path", !onRoad_(m.x, m.y), [m.x, m.y]);
     hitMon_(m, 1, X.p.fx, X.p.fy, T); step(1); ok("a hit monster chases onto the path", m.state === "chase"); const y0 = m.fy; step(60); ok("and comes closer", m.fy > y0 - 1);
-    m = go(12, 14, 14, 14); step(3); ok("notices off the path", m.state === "chase"); ok("waits a moment first", m.pauseUntil - T > 300, m.pauseUntil - T); const x0 = m.fx; step(15); ok("still waiting", Math.abs(m.fx - x0) < 0.05);
+    m = go(18, 14, 20, 14); step(3); ok("notices off the path", m.state === "chase"); ok("waits a moment first", m.pauseUntil - T > 300, m.pauseUntil - T); const x0 = m.fx; step(15); ok("still waiting", Math.abs(m.fx - x0) < 0.05);
     step(200); ok("touches the hero once", save.explore.hp < effMaxHp()); const hp = save.explore.hp; X.invulnUntil = 0; step(60); ok("backs off after touching", save.explore.hp === hp && m.state !== "chase", m.state); step(400); ok("comes back later", save.explore.hp < hp || m.state === "chase", m.state);
     // ภาพตัวละคร: เดินลง = หันหน้า · เดินขึ้น = หันหลัง · ฟัน = หันข้างเสมอ
     const c = document.createElement("canvas").getContext("2d"), used = [], keep = heroRow_; heroRow_ = (a, o, v = 0) => { used.push(v); return keep(a, o, v); };

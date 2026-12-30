@@ -35,7 +35,7 @@ const CRITTER_KIND={
 // ฝูงสัตว์ของแต่ละแผนที่: [ชนิด, x0, y0, x1, y1 (ช่อง), จำนวน]
 const CRITTER_SPAWN={
   village:[["chicken",28,16,37,21,2],["hen",28,16,37,21,1],["chick",28,16,37,21,3],["hen",3,7,10,10,1]],
-  field:[["cow",43,13,50,20,2],["chicken",43,2,46,10,1],["hen",43,2,46,10,1],["chick",43,2,46,10,2]]
+  field:[["cow",87,30,96,36,3],["chicken",5,30,13,35,2],["hen",5,30,13,35,1],["chick",5,30,13,35,3],["hen",87,4,93,14,1]]
 };
 function crittersInit_(){
   X.critters=[];X.critterMap=X.mapId;
