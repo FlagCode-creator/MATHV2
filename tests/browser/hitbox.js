@@ -19,7 +19,7 @@
     reset("archer"); m = put(0, -3); X.p.dir = "up"; swing_(T); step(60); ck("arrow reaches straight up", hurt(m));
     reset(); const box = heroKit_("warrior").attack.box, b = () => monBody_(m)[0]; m = put(0, 0); m.fx = 16 + (box.x1 + b() - 2) / 16; swing_(T); step(30); ck("blade tip hits", hurt(m));
     reset(); m = put(0, 0); m.fx = 16 + (box.x1 + b() + 3) / 16; swing_(T); step(30); ck("just past the tip misses", !hurt(m));
-    reset(); const ms = [put(3, 0), put(3.4, 0.3), put(3, -0.5), put(4, 0)]; ms.forEach(q => { q.pauseUntil = 0; q.state = "chase"; }); step(300);
+    reset(); const ms = [put(3, 0), put(3.4, 0.3), put(3, -0.5), put(4, 0)]; ms.forEach(q => { q.pauseUntil = 0; q.state = "chase"; q.angryUntil = 1e15; }); step(300);
     let near = 1e9; ms.forEach(p => ms.forEach(q => { if (p !== q) near = Math.min(near, Math.hypot(p.fx - q.fx, p.fy - q.fy) * 16); })); ck("monsters do not stack", near > 6, near);
     ck("monsters stop at the hero", ms.every(q => Math.hypot(q.fx - X.p.fx, q.fy - X.p.fy) * 16 > 5), ms.map(q => Math.hypot(q.fx - X.p.fx, q.fy - X.p.fy) * 16));
     X.invulnUntil = 0; X.defShield = false; const hp = save.explore.hp; step(12); ck("touching monster still hurts", save.explore.hp < hp);

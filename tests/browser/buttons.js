@@ -5,6 +5,7 @@
   const tap = id => $(id).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true })), up = id => $(id).dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
   const key = c => { document.dispatchEvent(new KeyboardEvent("keydown", { code: c, key: c, bubbles: true })); document.dispatchEvent(new KeyboardEvent("keyup", { code: c, key: c, bubbles: true })); };
   const at = async (x, y, d) => { await loadMap_("field", x, y, d); X.busy = false; X.mons = []; X.p.pendingHit = null; X.p.nextSwing = 0; X.nextAmbushAt = Infinity; };
+  await skip();   // เซฟใหม่มีบทพูดต้อนรับเปิดค้างอยู่
   try {
     const M = EXPLORE_MAPS.field, spots = [], add = (x, y, n) => { if (!["R", "G", "T"].includes(tileOf(x, y + 1)) ) spots.push([x, y, n]); }, tileOf = (x, y) => (M.rows[y] || "")[x];
     M.signs.slice(0, 3).forEach(s => add(s.x, s.y, "sign")); FIELD_OBJS.slice(0, 2).forEach(o => add(o.x, o.y, "banner")); ok("found things to press", spots.length >= 3, spots);

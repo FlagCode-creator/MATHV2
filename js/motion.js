@@ -62,8 +62,8 @@ function attackFrame_(t,hitAt,every){
 }
 const SLASH_COL={student_m:["#fff7d0","#fee08b"],student_f:["#fff7d0","#fee08b"],warrior_r:["#fff3b0","#ff9a3c"],ninja_r:["#ffffff","#ff9aa8"],prince:["#ffffff","#a8c4ff"]};
 function drawHeroSprite_(c,dir,fx,fy,camX,camY,ent,now){
-  const key=heroKey(save&&save.avatar),img=heroRow_(save&&save.avatar,save&&save.outfit);if(!img)return false;
   const A=HERO_ATLAS,moving=!!(ent&&(ent.moving||ent.t<1)),swinging=ent&&ent.swingUntil>now&&now>=(ent.swingAt||0);
+  const view=swinging?0:dir==="down"?1:dir==="up"?2:0,key=heroKey(save&&save.avatar),img=heroRow_(save&&save.avatar,save&&save.outfit,view);if(!img)return false;   // ฟันดาบใช้ภาพหันข้างเสมอ
   if(swinging&&ent.swingFace)ent._face=ent.swingFace;   // ระหว่างฟันไม่หันตาม → ภาพกับจุดที่โดนอยู่ข้างเดียวกัน
   else if(dir==="left"||dir==="right")ent._face=dir;
   const face=(ent._face||"right")==="left"?-1:1,s=pose_(ent,now,face),v=moving?Math.min(1,ent.vx==null?1:Math.hypot(ent.vx,ent.vy)/PLAYER_SPEED):0;
@@ -81,7 +81,7 @@ function drawHeroSprite_(c,dir,fx,fy,camX,camY,ent,now){
   rot+=0.075*s.amt*(ent.vx?clamp(ent.vx/PLAYER_SPEED,-1,1)*face:0)+s.tilt*face;
   const [ox,oy]=slideOff_(ent,now),x=snap_(fx*TS+8+ox-camX),y=snap_(fy*TS+TS+oy-camY),sh=1-lift*0.07;
   c.fillStyle="rgba(0,0,0,.26)";c.beginPath();c.ellipse(x,y-1,7*sh,2.3*sh,0,0,Math.PI*2);c.fill();
-  c.save();c.translate(x+dx*face,y-lift);c.scale(flipX_(s),1);c.rotate(rot);c.scale(2-sy,sy);
+  c.save();c.translate(x+dx*face,y-lift);c.scale(view?1:flipX_(s),1);c.rotate(view?s.tilt*face:rot);c.scale(2-sy,sy);
   cel_(c,up_(img),col*A.w,0,A.w,A.h,A.cx,A.foot,X&&X.hurtAt?0.75*(1-k01_(now-X.hurtAt,0,140)):0);c.restore();
   if(swinging&&heroKit_(key).attack.type==="melee"&&ent.swingHit)drawSlash_(c,x,y,face,now-ent.swingAt,ent.swingHit,heroKit_(key).attack.box.x1,SLASH_COL[key]||["#ffffff","#a9d4ff"]);
   return true;

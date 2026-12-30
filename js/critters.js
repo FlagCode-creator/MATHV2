@@ -2,7 +2,7 @@
    - ชาวบ้าน: Mana Seed Farmer (Seliel the Shaper) — ประกอบชั้นเสื้อผ้า + เปลี่ยนสีแล้ว เดินได้ 4 ทิศจริง
    - ไก่ ลูกเจี๊ยบ วัว: Farm RPG Tiny Asset Pack — เดินเล่นรอบ ๆ ไม่ขวางทาง */
 
-const PACK_IMG={},PACK_VER={field_mons:4,heroes:2};   // แก้ภาพไหน เพิ่มเลขของภาพนั้น
+const PACK_IMG={},PACK_VER={field_mons:4,heroes:3};   // แก้ภาพไหน เพิ่มเลขของภาพนั้น
 function packImg_(name){if(!PACK_IMG[name]){const i=new Image();i.src="assets/packs/"+name+".png?v="+(PACK_VER[name]||1);PACK_IMG[name]=i}return PACK_IMG[name]}
 
 /* ---- ชาวบ้าน Mana Seed: 15 ช่อง 64×64 — ยืน(ลง ขึ้น ขวา) · เดินลง×3 · เดินขึ้น×3 · เดินขวา×6 ---- */
@@ -160,7 +160,7 @@ const MS_SCALE={ms_npc_kid:0.85};
 function msKeyFor_(k){if(!k)return null;if(MS_SHEETS[k])return k;const s=k.indexOf("hero:")===0?k.slice(5):k;return MS_CHARS.has(s)?"ms_"+s:null}
 
 /* ---- ตัวผู้เล่น 12 ตัว (heroes.png สร้างจาก tools/make_sprites.py — วาดให้ตรงกับภาพใหญ่ของแต่ละตัว) ----
-   ช่อง 64×48 แถวละตัว · หันขวา (หันซ้าย = กลับภาพ · เดินขึ้น/ลง = หันทางเดิมไว้) · ขนาด 1:1 เท่าชาวบ้าน
+   ช่อง 64×48 แถวละตัว · 12 แถวแรกหันขวา (หันซ้าย = กลับภาพ) ถัดไปหันหน้า (เดินลง) และหันหลัง (เดินขึ้น) · ท่าโจมตีมีเฉพาะหันข้าง · ขนาด 1:1 เท่าชาวบ้าน
    ซื้อเสื้อที่ราวเสื้อ → เปลี่ยนสามโทนสีหลักของตัวนั้น (tones: เข้ม กลาง สว่าง) เป็นสีเสื้อ */
 const HERO_ATLAS={w:64,h:48,cx:26,foot:44,anims:{idle:[0,6],walk:[6,8],attack:[14,10],blink:[24,1]},
   rows:["student_m","student_f","warrior","warrior_r","mage","mage_b","ninja","ninja_r","archer","archer_b","princess","prince"]};
@@ -169,12 +169,12 @@ const HERO_TONES={student_m:["","c0cbdc","ffffff"],warrior:["124e89","0f7fc4","4
 HERO_TONES.student_f=HERO_TONES.student_m;HERO_TONES.mage_b=HERO_TONES.warrior;HERO_TONES.ninja_r=HERO_TONES.warrior_r;
 packImg_("heroes");   // โหลดไว้ก่อนเข้าแผนที่
 const HERO_ROW={};
-// แถวภาพของตัวละคร (สีเดิมหรือสีเสื้อที่ใส่) · ภาพยังไม่โหลด → null
-function heroRow_(avatar,outfit){
-  const k=heroKey(avatar),to=outfit&&OUTFIT_PAL[outfit],ck=k+"|"+(to?outfit:"");if(HERO_ROW[ck])return HERO_ROW[ck];
+// แถวภาพของตัวละคร (สีเดิมหรือสีเสื้อที่ใส่) · view: 0 หันข้าง 1 หันหน้า 2 หันหลัง · ภาพยังไม่โหลด → null
+function heroRow_(avatar,outfit,view=0){
+  const k=heroKey(avatar),to=outfit&&OUTFIT_PAL[outfit],ck=k+"|"+(to?outfit:"")+"|"+view;if(HERO_ROW[ck])return HERO_ROW[ck];
   const src=packImg_("heroes");if(!src.complete||!src.naturalWidth)return null;
   const A=HERO_ATLAS,cv=document.createElement("canvas");cv.width=src.naturalWidth;cv.height=A.h;const c=cv.getContext("2d");
-  c.drawImage(src,0,-A.rows.indexOf(k)*A.h);
+  c.drawImage(src,0,-(A.rows.indexOf(k)+view*A.rows.length)*A.h);
   if(to){const id=c.getImageData(0,0,cv.width,cv.height),d=id.data,map={};
     HERO_TONES[k].forEach((h,i)=>{if(h)map[parseInt(h,16)]=[1,3,5].map(q=>parseInt(to[i].slice(q,q+2),16))});
     for(let i=0;i<d.length;i+=4){const n=d[i+3]&&map[(d[i]<<16)|(d[i+1]<<8)|d[i+2]];if(n){d[i]=n[0];d[i+1]=n[1];d[i+2]=n[2]}}

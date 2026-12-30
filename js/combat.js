@@ -4,8 +4,12 @@
    - ชนบอส = เข้าฉากต่อสู้บอสแบบเดิม
    ทุกอย่างหยุดนิ่งเมื่อ X.busy (มีหน้าต่างโจทย์/บทสนทนาเปิดอยู่) */
 
-const MON_SPEED={wander:1.6,chase:3.6,return:2.4};   // ช่อง/วินาที
-const PLAYER_INVULN_MS=1000,MON_PAUSE_MS=600;
+const MON_SPEED={wander:1.6,chase:3.2,return:2.4};   // ช่อง/วินาที
+const PLAYER_INVULN_MS=1500,MON_PAUSE_MS=600;
+const NOTICE_MS=450,CALM_MS=5000,ANGRY_MS=6000;   // เห็นผู้เล่นแล้วตกใจก่อนไล่ · ชนแล้วถอยพัก · โดนตีแล้วโกรธ
+// ทางเดินดิน/สะพาน = ปลอดภัย: มอนที่ไม่ได้โดนตีจะไม่ไล่คนบนทาง และไม่เดินขึ้นทางเอง (มินิบอสกับลูกน้องราชาไม่เกี่ยว)
+const onRoad_=(x,y)=>{const t=tileAt_(x,y);return t===":"||t==="="};
+const freeMon_=m=>!m.mini&&!m.minion;
 
 function initMon_(m,index){
   if(m.fx==null)m.fx=m.x;if(m.fy==null)m.fy=m.y;
@@ -25,13 +29,24 @@ function timerSnap_(){return {inv:X.invulnUntil,pow:X.powerUntil,amb:X.nextAmbus
 function resumeTimers_(d,since){
   const S=X.busySnap||{},shift=(v,old)=>v===old&&Number.isFinite(v)&&v>since?v+d:v;
   X.invulnUntil=shift(X.invulnUntil,S.inv);X.powerUntil=shift(X.powerUntil,S.pow);X.nextAmbushAt=shift(X.nextAmbushAt,S.amb);
-  X.mons.forEach(m=>{if(S.pause&&S.pause.has(m))m.pauseUntil=shift(m.pauseUntil,S.pause.get(m));if(m.dizzyUntil>since)m.dizzyUntil+=d});
+  X.mons.forEach(m=>{if(S.pause&&S.pause.has(m))m.pauseUntil=shift(m.pauseUntil,S.pause.get(m));["dizzyUntil","calmUntil","angryUntil"].forEach(k=>{if(m[k]>since)m[k]+=d})});
   // ของที่เพิ่งสร้างตอนปิดหน้าต่าง (เช่น เหรียญจากมอนที่ตายเพราะสกิล) มีเวลาใหม่อยู่แล้ว ไม่ต้องเลื่อน
   (X.coins||[]).forEach(c=>{if(c.t0<=since)c.t0+=d});(X.respawns||[]).forEach(r=>{if(r.at-RESPAWN_MS<=since)r.at+=d});
   (X.later||[]).forEach(q=>{if(q.made<=since)q.at+=d});
   X.mons.forEach(m=>{["frozenUntil","burnUntil"].forEach(k=>{if(m[k]>since&&m.statusAt<=since)m[k]+=d})});
 }
-const monBlocker_=m=>(x,y)=>blocked_(x,y)||!!npcAt_(x,y)||!monArea_(m,x,y);
+function monBlocker_(m){
+  const [mx,my]=footPx_(m.fx,m.fy),off=freeMon_(m)&&m.state!=="chase"&&!boxTiles_(mx-MON_W/2,my-MON_H,mx+MON_W/2,my).some(([x,y])=>onRoad_(x,y));   // ยืนนอกทางอยู่ → ไม่เดินขึ้นทาง
+  return (x,y)=>blocked_(x,y)||!!npcAt_(x,y)||!monArea_(m,x,y)||off&&onRoad_(x,y);
+}
+// มอนทั่วไป: ไล่พร้อมกันไม่เกิน MAX_CHASERS ตัว · เพิ่งเห็นผู้เล่น → ขึ้น ! แล้วหยุดแป๊บหนึ่งให้ตั้งตัว
+function monMood_(m,dist,now){
+  const angry=m.angryUntil>now,was=m.state;
+  const next=monStateNext_(was,dist,monArea_(m,X.p.x,X.p.y),{safe:freeMon_(m)&&onRoad_(X.p.x,X.p.y),angry,calm:m.calmUntil>now,
+    full:freeMon_(m)&&was!=="chase"&&X.mons.filter(q=>q!==m&&!q.dead&&!q.mini&&q.state==="chase").length>=MAX_CHASERS});
+  if(next==="chase"&&was!=="chase"&&!angry){m.pauseUntil=Math.max(m.pauseUntil,now+NOTICE_MS);emote_(m,"!",monBody_(m)[1]+8)}
+  return next;
+}
 
 function updateCombat_(now,dt){
   if(!X)return;
@@ -59,7 +74,7 @@ function updateMon_(m,now,sec,ppx,ppy){
     const decay=Math.pow(0.004,sec);m.kx*=decay;m.ky*=decay;if(Math.abs(m.kx)+Math.abs(m.ky)<0.05)m.kx=m.ky=0;
   }
   const [mx,my]=footPx_(m.fx,m.fy),dist=Math.hypot(ppx-mx,ppy-my)/TS;
-  m.state=m.mini?miniState_(m,dist,sec*1000):monStateNext_(m.state,dist,monArea_(m,X.p.x,X.p.y));
+  m.state=m.mini?miniState_(m,dist,sec*1000):monMood_(m,dist,now);
   if(updateFoe_(m,now,sec,ppx,ppy,blk)){m.anim="attack01";[m.x,m.y]=footTile_(m.fx,m.fy);return}
   let gx=null,gy=null;
   if(m.state==="chase"){if(!boxesOverlap_(ppx,ppy,FOOT_W,FOOT_H,mx,my,...monBox_(m))){gx=ppx;gy=ppy}}   // ถึงตัวแล้วหยุด ไม่เดินทับผู้เล่น
@@ -101,8 +116,8 @@ function pickWanderTarget_(m){
   if(m.king)return;   // ราชานั่งรออยู่กลางลาน
   const z=m.zone;
   for(let k=0;k<8;k++){
-    const tx=clamp(m.hx+rng(-4,4),z.x0,z.x1),ty=clamp(m.hy+rng(-3,3),z.y0,z.y1);
-    if(!blocked_(tx,ty)&&!npcAt_(tx,ty)&&monArea_(m,tx,ty)){m.tx=tx;m.ty=ty;return}
+    const tx=clamp(m.hx+rng(-3,3),z.x0,z.x1),ty=clamp(m.hy+rng(-3,3),z.y0,z.y1);
+    if(!blocked_(tx,ty)&&!(freeMon_(m)&&onRoad_(tx,ty))&&!npcAt_(tx,ty)&&monArea_(m,tx,ty)){m.tx=tx;m.ty=ty;return}
   }
   m.tx=null;
 }
@@ -119,10 +134,10 @@ function combatContact_(now){
     if(!touch)X.bossArmed=true;else if(X.bossArmed){X.bossArmed=false;startBossBattle_();return}
   }
   if(!canBeHit_(now,X.invulnUntil))return;
-  const m=X.mons.find(m=>{if(m.dead||m.frozenUntil>now||airborne_(m)||m.king&&!m.awake)return false;const [mx,my]=footPx_(m.fx,m.fy);return boxesOverlap_(px,py,FOOT_W,FOOT_H,mx,my,...monBox_(m))});
+  const m=X.mons.find(m=>{if(m.dead||m.frozenUntil>now||m.calmUntil>now||airborne_(m)||m.king&&!m.awake)return false;const [mx,my]=footPx_(m.fx,m.fy);return boxesOverlap_(px,py,FOOT_W,FOOT_H,mx,my,...monBox_(m))});
   if(!m)return;
   const atk=monsterStats(m.stage).atk*(m.night?1.2:m.mini?foeMul_(m):1);
-  m.pauseUntil=now+MON_PAUSE_MS;
+  m.pauseUntil=now+MON_PAUSE_MS;if(freeMon_(m)){m.calmUntil=now+CALM_MS;m.angryUntil=0}
   if(X.defShield){X.defShield=false;X.invulnUntil=now+PLAYER_INVULN_MS;const [fx,fy]=footPx_(X.p.fx,X.p.fy);canvasFx_("shield",fx,fy-10,0.6);floatText2_("BLOCK!",fx,fy-32,"#7dd3fc",now);SFX.block&&SFX.block();return}m.animUntil=now+400;m.anim="attack01";m.animAt=now;
   hurtPlayer_(contactDmg_(atk,damageTakenMul()),m.fx,m.fy,now);
 }
@@ -180,7 +195,7 @@ function spawnTestMon_(tier){
 /* โจมตีปกติ · เกราะ · ตาย · เหรียญ · เกิดใหม่                                    */
 /* ====================================================================== */
 const COIN_PULL_TILES=2.5;   // เหรียญดูดเข้าหาผู้เล่นในระยะนี้ (ช่อง)
-const RESPAWN_MS=25000;
+const RESPAWN_MS=40000;
 function swing_(now){
   if(!X||X.busy)return;
   const p=X.p;if(now<(p.nextSwing||0))return;
@@ -219,7 +234,7 @@ function hitMon_(m,dmg,fromFx,fromFy,now,layers){
   if(m.armor>0){m.armor=Math.max(0,m.armor-layers);floatText2_(m.armor?`เกราะแตก! (เหลือ ${m.armor})`:"เกราะแตก!",mx,top-8,"#7dd3fc",now);puffs_(mx,my-12,{n:12,speed:120,cols:["#ffffff","#c0cbdc","#8b9bb4"],life:520,r:2.4,g:260,drag:1.6})}
   m.hp=Math.max(0,m.hp-dmg);m.flashUntil=now+140;m.anim="hurt";m.animAt=now;m.animUntil=now+400;
   const dx=m.fx-fromFx,dy=m.fy-fromFy,len=Math.hypot(dx,dy)||1,kb=m.mini?1.5:7;m.kx=dx/len*kb;m.ky=dy/len*kb;
-  if(!m.mini)m.pauseUntil=Math.max(m.pauseUntil,now+300);m.state="chase";
+  if(!m.mini)m.pauseUntil=Math.max(m.pauseUntil,now+300);m.state="chase";m.angryUntil=now+ANGRY_MS;m.calmUntil=0;
   kick_(m,-9);if(m._m)m._m.tilt=(dx<0?-1:1)*(m.mini?0.06:0.3);const big=!!layers||m.hp<=0;impact_(mx-dx/len*4,my-monBody_(m)[1]*0.5,dx/len,dy/len,big);hitStop_(big?85:45);shake_(big?2.6:1.1,big?240:140);
   floatText2_("-"+dmg,mx,top,"#fde047",now);canvasFx_("hit",mx,my-10,0.35,30);SFX.hit&&SFX.hit();
   if(m.hp<=0){killMon_(m,now);return true}
@@ -270,9 +285,9 @@ function updateRespawns_(now){
     if(now<r.at)return true;
     const z=r.proto.zone;
     for(let k=0;k<20;k++){
-      // ป่ากว้าง: เกิดใหม่ใกล้ที่เดิม นอกเขตสงบ
-      const h=X.m.quiet&&r.home,x=h?clamp(h[0]+rng(-5,5),z.x0,z.x1):rng(z.x0,z.x1),y=h?clamp(h[1]+rng(-4,4),z.y0,z.y1):rng(z.y0,z.y1);if(h&&quietAt_(x,y))continue;
-      if(blocked_(x,y)||npcAt_(x,y)||Math.abs(x-X.p.x)+Math.abs(y-X.p.y)<5)continue;
+      // เกิดใหม่ใกล้ที่เดิม นอกเขตสงบ ไม่โผล่บนทางหรือข้างตัวผู้เล่น
+      const h=r.home,x=h?clamp(h[0]+rng(-5,5),z.x0,z.x1):rng(z.x0,z.x1),y=h?clamp(h[1]+rng(-4,4),z.y0,z.y1):rng(z.y0,z.y1);if(h&&quietAt_(x,y))continue;
+      if(blocked_(x,y)||npcAt_(x,y)||onRoad_(x,y)||Math.abs(x-X.p.x)+Math.abs(y-X.p.y)<8)continue;
       const m=initMon_({...r.proto,x,y,fx:x,fy:y},r.index);X.mons.push(m);dust_(x*TS+8,y*TS+TS,4);return false;
     }
     r.at=now+2000;return true;   // ยังหาที่ไม่ได้ → ลองใหม่

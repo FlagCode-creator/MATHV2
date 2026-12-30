@@ -11,7 +11,7 @@
   const e = save.explore, r = {}; Object.assign(e.forest, { visited: true, news: true, mini: {}, folk: {}, seals: { F: 1, G: 1, H: 1, I: 1 }, rest: "" }); FOREST_ZONES.forEach(z => e.kills[z] = 9); Object.keys(FOREST_ZONES).length;
   const loop = document.getElementById("screen-explore"); X.running = false; await sleep(80);
   const AT = { F: [30, 23], G: [30, 70], H: [100, 28], I: [100, 74] };
-  const alone = (z, k) => { go(...AT[z]); X.running = false; const m = X.mons.find(m => m.tiny === "fm" + z + k); X.mons = [m]; m.fx = X.p.fx + 1.7; m.fy = X.p.fy; m.x = Math.round(m.fx); m.y = X.p.y; m.hx = m.x; m.hy = m.y; initMon_(m, 0); m.armor = 0; m.state = "chase"; m.pauseUntil = 0; return m; };
+  const alone = (z, k) => { go(...AT[z]); X.running = false; const m = X.mons.find(m => m.tiny === "fm" + z + k); X.mons = [m]; m.fx = X.p.fx + 1.7; m.fy = X.p.fy; m.x = Math.round(m.fx); m.y = X.p.y; m.hx = m.x; m.hy = m.y; initMon_(m, 0); m.armor = 0; m.state = "chase"; m.angryUntil = 1e15; m.pauseUntil = 0; return m; };
   for (const z of FOREST_ZONES) {
     e.hp = effMaxHp(); let m = alone(z, 2); m.cool = 0; let warn = 0, hitAt = 0; const h0 = e.hp; for (let i = 0; i < 160 && e.hp === h0; i++) { step(1); if (m.act && !m.act.fired) { warn++; X.invulnUntil = m.act.ms < FOE[m.tiny].wind - 20 ? 1e15 : 0; } }
     r["hit" + z] = e.hp < h0; r["warn" + z] = warn * 16 >= 550;

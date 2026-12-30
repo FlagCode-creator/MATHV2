@@ -88,10 +88,14 @@ function nextAmbushDelay_(r){return 45000+r*45000}
 function pickAmbushReward_(r){return r<1/3?"heal":r<2/3?"power":"gold"}
 
 /* ---- สถานะมอนสเตอร์: เดินเล่น → ไล่ → กลับ ---- */
-function monStateNext_(state,distTiles,inZone){
-  if(state==="wander")return distTiles<=5&&inZone?"chase":"wander";
-  if(state==="chase")return distTiles>8||!inZone?"return":"chase";
-  if(state==="return")return !inZone?"return":distTiles>5?"wander":"chase";   // เดินกลับเข้าเขตมาใกล้ ๆ → ไล่ต่อ
+// o.safe = ผู้เล่นอยู่บนทางเดิน · o.angry = เพิ่งโดนตี (ไล่แม้อยู่บนทาง) · o.calm = เพิ่งชนผู้เล่น ถอยพักก่อน · o.full = มีตัวอื่นไล่ครบแล้ว
+const NOTICE_TILES=3.2,LOSE_TILES=5,MAX_CHASERS=2;
+function monStateNext_(state,distTiles,inZone,o={}){
+  if(o.angry&&inZone&&distTiles<=LOSE_TILES+2)return "chase";
+  const see=distTiles<=NOTICE_TILES&&inZone&&!o.safe&&!o.calm&&!o.full;
+  if(state==="wander")return see?"chase":"wander";
+  if(state==="chase")return distTiles>LOSE_TILES||!inZone||o.safe||o.calm?"return":"chase";
+  if(state==="return")return see?"chase":!inZone||o.safe||o.calm||distTiles<=LOSE_TILES?"return":"wander";
   return "wander";
 }
 

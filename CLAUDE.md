@@ -63,9 +63,12 @@ V1 อยู่ที่ repo `FlagCode-creator/Mathematics-Challenge` — **ห
 - **ป่าเศษส่วนรอบแรก** (`docs/superpowers/specs/2026-12-26-forest-region-design.md`): 4 โซนเลือกทางเอง, มอนสเตอร์ 4 ชนิด, ปริศนา 4 แบบ (เห็ด คันโยก ร้านจิ้งจอก หม้อยา), บอสต้นไม้ยักษ์, ป้ายเดินทาง, เมล็ดทอง 15 เม็ด + ชุดพิเศษ 3 ชุด, ห้องลับ 2 ห้อง, อีสเตอร์เอ้ก 5 อย่าง · เฉลยสำหรับครูอยู่ในเครื่องที่ `_ต้นฉบับ/` (ไม่ขึ้น GitHub)
 
 - **รอบไอเทมและบอสทุ่ง** (`docs/superpowers/specs/2026-12-27-items-bosses-design.md`): ของดรอป 14 ชนิด, กระเป๋า, อัญมณี 4 สี 3 ขั้น (ใส่ 2 ช่อง), คราฟต์ด้วยการคิดเลข, มินิบอสทุ่ง 5 ตัว, ราชาสไลม์สู้บนแผนที่ (ต้นไม้ยักษ์ในป่ายังใช้ฉากเดิม) · HP มอนคิดจากเลเวลอย่างเดียว (`foeAtk_`) ทักษะ/อัญมณีจึงทำให้ปราบไวขึ้นจริง · ผู้เล่นออกจากรังเกิน 2.5 วิ บอสถึงฟื้น (`AWAY_MS`) · ยืนคร่อมขอบลานไม่เกิน `DEN_EDGE` ช่อง = ยังสู้อยู่ (`miniState_`) · แตะกล่องชื่อ/หลอดเลือดบนแผนที่ = ดูและเปลี่ยนตัวละคร (`openHeroCard_`)
+- **ท่าหันหน้า/หันหลัง** ของตัวผู้เล่น 12 ตัว: `heroes.png` มี 36 แถว (ข้าง/หน้า/หลัง อย่างละ 12) วาดใน `turned()` ของ `tools/make_sprites.py` · `heroRow_(avatar,outfit,view)` view 1 = เดินลง 2 = เดินขึ้น · ตอนฟันใช้ภาพหันข้างเสมอ
+- **ลดการโดนชน** (`monMood_`, `monStateNext_`): ทางเดินดิน/สะพานปลอดภัย (`onRoad_`) มอนไม่ไล่และไม่ขึ้นทาง เว้นแต่เพิ่งโดนตี 6 วิ · มองเห็น 3.2 ช่อง เลิกไล่ที่ 5 · ขึ้น ! ก่อนไล่ · ไล่พร้อมกันไม่เกิน 2 ตัว · ชนแล้วถอย 5 วิ · เกิดใหม่ 40 วิ ใกล้ที่เดิม · วัดด้วย `tests/browser/encounter.js` (ครั้ง/นาที)
 
 ## งานที่ยังเหลือ
-- **รอบถัดไป (ตกลงลำดับกับผู้ใช้แล้ว):** ท่าเดินหันหน้า/หันหลังของตัวผู้เล่น — ออกแบบและขออนุมัติก่อนเริ่มแต่ละรอบ
+- **ขยายแผนที่ทุ่งหญ้า** (ผู้ใช้บอกว่าโซนแคบ): เสนอแบบแล้ว รออนุมัติ
+- ฟันขึ้น/ลงตามทิศที่หัน (ตอนนี้ท่าโจมตีหันข้างเสมอ ต้องแก้ hitbox ด้วย) — ยังไม่ได้ตกลง
 - ต้นไม้ยักษ์พันส่วนสู้บนแผนที่แบบราชาสไลม์ (ยังไม่ได้ตกลง)
 - นำระบบกิจกรรม/ชาวป่าของป่าไปใช้กับทุ่งหญ้า 5 โซน (ยังไม่ได้ตกลงรายละเอียด)
 - **D:** หน้ารายงานผลสำหรับครู · เซฟขึ้น Google Sheet (backend Apps Script แบบ V1)
@@ -76,7 +79,7 @@ V1 อยู่ที่ repo `FlagCode-creator/Mathematics-Challenge` — **ห
 ```bash
 python3 -m http.server 8766   # ในโฟลเดอร์ repo (รันเป็น background)
 node --test "tests/*.test.mjs"   # ทดสอบกฎการต่อสู้ ท่าอาชีพ แผนที่ป่า ปริศนา และชื่อฟังก์ชันซ้ำข้ามไฟล์
-# tests/browser/*.js (skills boss-flee busy-timers keyboard forest puzzles secrets activities foes hitbox items fieldboss buttons): เข้าเกมแล้วรันใน console → eval(await (await fetch("tests/browser/skills.js")).text())
+# tests/browser/*.js (skills boss-flee busy-timers keyboard forest puzzles secrets activities foes hitbox items fieldboss buttons safepath · encounter = วัดความถี่ที่โดนชน): เข้าเกมแล้วรันใน console → eval(await (await fetch("tests/browser/skills.js")).text())
 ```
 ถ้าแท็บเบราว์เซอร์ถูกซ่อน `requestAnimationFrame` จะหยุด → ในสคริปต์ทดสอบให้เรียก `updatePlayer_(t,16); updateCombat_(t,16); updateNpcs_(t)` เองทีละเฟรม
 ใช้ Playwright กับ Chromium ที่ติดตั้งไว้ (`executablePath: "/opt/pw-browsers/chromium"`)

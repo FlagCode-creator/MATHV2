@@ -61,13 +61,22 @@ test("ambush timing and reward pick", () => {
 });
 
 test("monStateNext_", () => {
-  assert.equal(c.monStateNext_("wander", 4, true), "chase");
-  assert.equal(c.monStateNext_("wander", 6, true), "wander");
+  assert.equal(c.monStateNext_("wander", 3, true), "chase");
+  assert.equal(c.monStateNext_("wander", 4, true), "wander");
   assert.equal(c.monStateNext_("chase", 9, true), "return");
   assert.equal(c.monStateNext_("chase", 3, false), "return");
   assert.equal(c.monStateNext_("return", 7, true), "wander");
   assert.equal(c.monStateNext_("return", 3, true), "chase");
   assert.equal(c.monStateNext_("return", 3, false), "return");
+  // ผู้เล่นอยู่บนทาง: ไม่เริ่มไล่ และเลิกไล่ — เว้นแต่เพิ่งโดนตี
+  assert.equal(c.monStateNext_("wander", 1, true, { safe: true }), "wander");
+  assert.equal(c.monStateNext_("chase", 2, true, { safe: true }), "return");
+  assert.equal(c.monStateNext_("wander", 5, true, { safe: true, angry: true }), "chase");
+  assert.equal(c.monStateNext_("chase", 2, false, { angry: true }), "return");
+  // เพิ่งชนผู้เล่นแล้วถอย · มีตัวอื่นไล่ครบแล้ว
+  assert.equal(c.monStateNext_("chase", 1, true, { calm: true }), "return");
+  assert.equal(c.monStateNext_("wander", 1, true, { full: true }), "wander");
+  assert.equal(c.monStateNext_("chase", 1, true, { full: true }), "chase");
 });
 
 test("canBeHit_ respects invulnerability", () => {

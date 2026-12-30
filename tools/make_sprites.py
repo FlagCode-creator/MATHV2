@@ -1,6 +1,6 @@
 # สร้างภาพตัวเดินบนแผนที่: ตัวละคร 12 ตัว (heroes.png) และมอนสเตอร์บนแผนที่ 9 ชนิด (field_mons.png · A-E ทุ่งหญ้า F-I ป่าเศษส่วน)
 # วาดเองทั้งหมดให้ตรงกับภาพใหญ่ใน assets/custom — แก้ชิ้นส่วนตัวอักษรด้านล่างแล้วรัน:  python tools/make_sprites.py
-# heroes.png: ช่อง 64x48 · แถวละตัว (ลำดับ = HERO_ATLAS.rows ใน js/critters.js) · idle 6, walk 8, attack 10, blink 1 · เท้า y=44 กลางตัว x=26
+# heroes.png: ช่อง 64x48 · 12 แถวแรกหันข้าง ถัดไป 12 แถวหันหน้า 12 แถวหันหลัง (ไม่มีท่าโจมตี) · แถวละตัว (ลำดับ = HERO_ATLAS.rows ใน js/critters.js) · idle 6, walk 8, attack 10, blink 1 · เท้า y=44 กลางตัว x=26
 # การเด้ง เอน ยืด/ยุบ และแสงฟันดาบ ทำตอนเล่นใน js/motion.js (ลื่นกว่าพิกเซล) → เฟรมในภาพไม่ต้องขยับขึ้นลงเอง
 # field_mons.png: ช่อง 48x40 · แถว A-I + J-M (มอนชนิดที่ 2 ของป่า) · idle 4, walk 6, attack 4, hurt 2, death 4 · เท้า y=36 กลางตัว x=24
 import math,os
@@ -183,6 +183,144 @@ def frame(c,anim,f):
     outline(im)
     return im
 
+# ---------------- หันหน้า / หันหลัง (เดินลง / เดินขึ้น) ----------------
+# แถวละท่า [หันหน้า, หันหลัง] ของหัวและลำตัว · สมมาตรซ้ายขวา กว้าง 12 (หมวกพ่อมด 14) · มืออาวุธ: หันหน้า = ซ้ายจอ, หันหลัง = ขวาจอ
+HAT=["......bb......",".....bcbb.....","....bbcbbb....","....bcbbbb....","...bbcbbbbb...","...yyyYYyyy...",".bbccbbbbbbbb.",".aaaaaaaaaaaa."]
+CROWN=["...y.yy.y...","...yYyyYy..."];HAIR=["..22333222..",".2233222222.",".2222222222."]
+SHORT_B=[".2222222222.",".2222222222.",".1222222221.",".1222222221.","..11211211..","...SSSSSS..."]
+LONG_B=[".2222222222.",".2222222222.",".2212222122.",".1212222121.",".1212112121.",".1212112121."]
+FACE=[".2ssssssss2.",".1ssksskss1.",".1ssksskss1.","..ssssssss..","...SSSSSS..."];FACE_L=[".22ssssss22.",".12sksskS21.".replace('S','s'),".12sksskS21.".replace('S','s'),".22ssssss22.",".22.SSSS.22."]
+VIEW={}
+def view(rows,f,b):VIEW[id(rows)]=(f,b)
+view(BOY,["...222222..."]+HAIR+[".2222222222.",".2s22s22s22."]+FACE,["...222222..."]+HAIR+[".2222222222."]+SHORT_B)
+view(GIRL,["...222222..."]+HAIR+[".2222222222.",".22s2ss2s22."]+FACE_L,["...222222..."]+HAIR+[".2222222222."]+LONG_B)
+view(KNIGHT,["...bbbbbb...","..bbccbbbb..",".bbccbbbbbb.",".bbcbbbbbbb.",".bbwwwwwwbb.",".bkwkwwkwkb.",".bkwkwwkwkb.",".bbssssssbb.",".absksskSba.".replace('S','s'),"..abssssba..","...aabbaa..."],
+ ["...bbbbbb...","..bbccbbbb..",".bbccbbbbbb.",".bbcbbbbbbb.",".bbbbbbbbbb.",".bbbbbbbbbb.",".bbbbbbbbba.",".abbbbbbbba.",".aabbbbbbaa.","..aaaaaaaa..","...abbbba..."])
+view(WIZ,HAT+["..WssksskssW..","..WssksskssW..","..WwwsssswwW..","..WwwwwwwwwW..","...WwwwwwwW...","....WwwwwW....",".....WwwW....."],
+ HAT+["..WwwwwwwwwW..","..WwWwwwwWwW..","..WwWwwwwWwW..","..WwwWwwWwwW..","..WWwWwwWwWW..","...WWwwwwWW...","....W.WW.W...."])
+view(NINJA,["...bbbbbb...","..bbccbbbb..",".bbccbbbbbb.",".bbbbbbbbbb.",".bbbbbbbbbb.",".abbbbbbbba.",".abssssssba.",".absksskSba.".replace('S','s'),".aabbbbbbaa.","..abbbbbba..","...aabbaa..."],
+ ["...bbbbbb...","..bbccbbbb..",".bbccbbbbbb.",".bbbbbbbbbb.",".bbbbbbbbbb.",".abbbbbbbba.",".abbbbbbbba.",".abbbaabbba.",".aabbaabbaa.","..aabbbbaa..","...aaaaaa..."])
+view(HOOD,["....bbbb....","...bbccbb...","..bbccbbbb..",".bbcbbbbbbb.",".bbb2222bbb.",".bb222222bb.",".bb2ssss2bb.",".bbsksskSbb.".replace('S','s'),".bbsksskSbb.".replace('S','s'),".abbssssbba.","..aaSSSSaa.."],
+ ["....bbbb....","...bbccbb...","..bbccbbbb..",".bbcbbbbbbb.",".bbbbbbbbbb.",".bbbbbbbbbb.",".bbbbbbbbbb.",".abbbbbbbba.",".abbbaabbba.","..abbaabba..","...aaaaaa..."])
+view(PRINCESS,CROWN+HAIR+[".22s2ss2s22."]+FACE_L,CROWN+HAIR+LONG_B)
+view(PRINCE,CROWN+HAIR+[".2s22s22s22."]+FACE,CROWN+HAIR+SHORT_B)
+view(UNI,["...wwbbww...","..wwwbbwww..","..wwwbbwwW..","..WwwwwwwW..","..aaaaaaaa..","...bbbbbb..."],["...wwwwww...","..wwwwwwww..","..wwwwwwwW..","..WwwwwwwW..","..aaaaaaaa..","...bbbbbb..."])
+view(SKIRT,["...wwbbww...","..wwbbbbww..","..wwwbbwww..","..WwwwwwwW..","..abbbbbba..","..abbaabba..",".aabbaabbaa."],["...bbbbbb...","..wbbbbbbw..","..wwbbbbww..","..WwwwwwwW..","..abbbbbba..","..abbaabba..",".aabbaabbaa."])
+view(ARMOR,["..cbbbbbbb..",".cbbbyybbba.",".wbbyyyybbW.","..bbbyybba..","..yyyyyyyy..","..bbabbabb.."],["..cbbbbbbb..",".cbbbbbbbba.",".wbbbaabbbW.","..bbbaabba..","..yyyyyyyy..","..bbbaabbb.."])
+view(GI,["...bbddbb...","..bbbddbbb..","..bbbbddbb..","..abbbddba..","..dddddddd..","...bbbbbb..."],["...bbbbbb...","..bbbbbbbb..","..bbbaabbb..","..abbaabba..","..dddddddd..","...bbbbbb..."])
+view(TUNIC,["..cbbbbbbb..","..bbboybbb..","..abbbbbba..","..aooyyooa..","..abbbbbba..","..aabbbbaa.."],["..cbbbbbbb..","..bbbbbbbb..","..abbaabba..","..aooooooa..","..abbbbbba..","..aabaabaa.."])
+view(ROBE,["..cbbyybbb..","..bbbyybbb..","..bbbyybba..","..bbbyybba..","..bbbyybba..",".bbbbyybbba.",".bbbbyybbba.",".bbbbyybbba.","bbbbbyybbbba","yyyyyyyyyyyy"],
+ ["..cbbbbbbb..","..bbbbbbbb..","..bbbabbba..","..bbbabbba..","..bbbabbba..",".bbbbabbbba.",".bbbabbabba.",".bbbabbabba.","bbbbabbabbba","yyyyyyyyyyyy"])
+view(GOWN,["...bbyybb...","..cbbyybbb..","...bbyybb...","..bbbbbbbb..",".bbbccccbbb.",".bbccccccba.",".bbccccccba.","bbbccccccbba","bbbccccccbba","wwwwwwwwwwww"],
+ ["...bbbbbb...","..cbbaabbb..","...bbaabb...","..byyyyyyb..",".bbbbyybbbb.",".bbbabbabba.",".bbbabbabba.","bbbabbbbabba","bbbabbbbabba","wwwwwwwwwwww"])
+view(ROYAL,[".rwbbyybbwr.",".rrbbyybbrr.",".rrbbyybbrr.",".rrwbyybwrr.",".rryyyyyyrr.",".rr.wwww.rr."],["..wwwwwwww..","..bbbbbbbb..","..bbbbbbbb..","..bbbbbbbb..","..yyyyyyyy..","...wwwwww..."])
+for _f,_b in VIEW.values():
+    for _r in _f+_b: assert len(_r) in(12,14),_r
+def turned(c,v,anim,f):   # v: 0 = หันหน้า, 1 = หันหลัง
+    p=c['p'];im=Image.new('RGBA',(CW,CH));blink=anim=='blink'
+    if blink:anim='idle'
+    walk=anim=='walk';nod=([1,0,0,0,1,0,0,0] if walk else [0,0,0,1,1,0])[f]
+    head=VIEW[id(c['head'])][v];body=VIEW[id(c['body'])][v];robe=c.get('robe');bh=len(body);legh=1 if robe else 4;by=FOOT-legh-bh;x0=CX-6
+    if blink and not v and c['head'] is not KNIGHT:
+        e=next(i for i,q in enumerate(head) if q.count('k')>1);head=head[:e]+[head[e].replace('k','s')]+head[e+1:]
+    hy0=by-len(c['head'])+nod+(5 if c['head'] is WIZ else 1);hx0=CX-len(head[0])//2
+    sw=SW[f] if walk else 0;s=1 if v else -1;b=c.get('back')
+    X_=lambda q:CX+q if s>0 else CX-1-q                    # นับจากกลางตัวไปทางมืออาวุธ
+    hy1=by+5+sw+(0 if walk else nod);hy2=by+5-sw+(0 if walk else nod);sway=SW[(f+7)%8] if walk else [0,0,1,1,1,0][f]
+    def arm_weapon():
+        L=Image.new('RGBA',(CW,CH));weapon(L,c,'idle',0 if walk else f,CX+7+(.4 if c['wpn']=='staff' else 0),hy1,1)
+        if s<0:
+            M=Image.new('RGBA',(CW,CH));q=L.load()
+            for y in range(CH):
+                for x in range(CW):
+                    if q[x,y][3] and 0<=2*CX-1-x<CW:M.putpixel((2*CX-1-x,y),q[x,y])
+            L=M
+        im.alpha_composite(L)
+    def shield():
+        rows=[".aaaa.","aoooOa","aoOOOa","aoooOa","aaoOaa",".aaaa."] if v else [".bbbb.","bbwwbb","bwwwwb","bbwwbb","abwwba",".abba."]
+        for j,r in enumerate(rows):
+            for i,q in enumerate(r):
+                if q!='.':px(im,X_(-10 if v else -5)+i,hy2-4+j,p[q] if q!='w' else hx('ffffff' if c['wpn']=='sword' else 'feae34'))
+    def cape(cols,n):   # ผ้าคลุมด้านหลัง: บานลงล่าง ชายพลิ้วตามก้าว
+        for j in range(n):
+            w=5 if j<2 else 6;o=round(sway*j/n)
+            for i in range(-w,w):px(im,CX+i+o,by+j,cols[1] if i in(-3,2) and j>1 or i==w-1 or j==n-1 else cols[2] if i==-w+1 and j<n-2 else cols[0])
+    # --- ชั้นหลังตัว ---
+    if v:
+        arm_weapon()
+        if c.get('shield'):shield()
+    elif b=='long':
+        for j in range(8 if robe else 6):
+            for i in(-6,-5,4,5):px(im,CX+i+(round(sway*.5) if j>4 else 0),by-1+j,p['1' if i in(-6,5) else '2'])
+    elif b=='quiver':
+        rod(im,CX+4,by+1,D(65),0,6,['733e39','b86f50','733e39']);[px(im,CX+5+i,by-6-(i%2),hx('ffffff')) for i in range(3)]
+    elif b=='scarf':
+        for j in range(6):px(im,CX+5+j//2,by+1+j+(sway if j>2 else 0),p['d']);px(im,CX+6+j//2,by+1+j+(sway if j>2 else 0),p['e'])
+    elif b=='cape':
+        for j in range(bh+2):
+            for i in(-6-(j>3),5+(j>3)):px(im,CX+i,by+j,p['a'])
+    # --- ขา: ข้างที่ก้าวไปหาคนดูยาวลง ข้างที่ยกสั้นลง ---
+    for q,k in((-4,0),(1,2)) if not robe else((-4,0),(2,2)):
+        up=WALK[f][k+1] if walk else 0;low=1 if walk and WALK[f][k]*(-1 if v else 1)>1 and not up else 0
+        if robe:
+            if up<1:[px(im,CX+q+i,FOOT-1+low,hx('733e39')) for i in(0,1)]
+            continue
+        for j in range(legh-up+low):
+            for i in range(3):px(im,CX+q+i,by+bh+j,p[c['shoe']] if j>=legh-up+low-2 else p[c['leg']])
+    stamp(im,body,x0,by,p)
+    if robe and walk and SW[f]:   # ชายกระโปรง/เสื้อคลุมพลิ้วสลับข้าง
+        X=x0-1 if SW[f]>0 else x0+12;px(im,X,by+bh-1,p[body[-1][0]]);px(im,X,by+bh-2,p['b' if SW[f]>0 else 'a'])
+    def arm(hy,side):
+        for i in range(6):
+            t=i/5;X=X_(side*(5+t*2));Y=by+1+(hy-by-1)*t;hand=t>.75
+            cc=p['s'] if hand else p[c['arm']];cd=p['S'] if hand else p[c['arm'] if c['arm'] in 'sw' else 'a']
+            px(im,X,Y,cc);px(im,X,Y+1,cd);px(im,X-(1 if side*s>0 else -1),Y,cc)
+    if not v:arm_weapon()
+    arm(hy1,1);arm(hy2,-1)
+    if not v and c.get('shield'):shield()
+    # --- ของบนตัว ---
+    if b=='pack':
+        if v:
+            for j in range(7):
+                for i in range(-4,4):
+                    if (j,i) not in((0,-4),(0,3)):px(im,CX+i,by+j,hx('4fb7f0' if j==1 and i<2 else '124e89' if j==3 or i==3 or j==6 else '0f7fc4'))
+            px(im,CX-1,by+4,hx('fee761'));px(im,CX,by+4,hx('feae34'))
+        else:[px(im,CX+i,by+j,hx('0f7fc4' if j else '4fb7f0')) for i in(-3,2) for j in range(4)]
+    if v and b=='cape':cape((p['b'],p['a'],p['c']),bh+2)
+    if v and b=='royal':
+        cape((hx('e43b44'),hx('9e2835'),hx('f6757a')),bh+2)
+        for i in range(-5,5):px(im,CX+i,by,hx('ffffff'));px(im,CX+i,by+1,hx('c0cbdc' if i%3 else '3a4466'))
+    if v and b=='quiver':
+        rod(im,CX-3,by+5,D(42),0,11,['733e39','b86f50','c98a5a','733e39'])
+    if b=='scarf':
+        for i in range(-4,4):px(im,CX+i,by,p['d'] if i<3 else p['e'])
+        if v:
+            for j in range(8):   # ชายผ้าสองแฉกพลิ้วไปทางเดียวกัน
+                o=round(sway*1.4*j/7)
+                if j<6:px(im,CX-2-j//3+o,by+1+j,p['d']);px(im,CX-1-j//3+o,by+1+j,p['e'])
+                px(im,CX+j//4+o,by+1+j,p['d']);px(im,CX+1+j//4+o,by+1+j,p['d'] if j<5 else p['e'])
+            for i in(-1,0):px(im,CX+i,by,p['e'])
+    if v and b=='long':   # ผมยาวคลุมหลัง
+        n=8 if robe else 6
+        for j in range(n):
+            w=5 if j<n-2 else 4 if j<n-1 else 3
+            for i in range(-w,w):px(im,CX+i+(round(sway*.6) if j>3 else 0),by-1+j,p['1'] if i in(-w,w-1,-2,1) else p['3'] if i==-3 and j<3 else p['2'])
+    stamp(im,head,hx0,hy0,p)
+    if v and b=='quiver':
+        for i in range(3):px(im,CX+6+i,by-4+i-(i%2),hx('ffffff'));px(im,CX+6+i,by-3+i-(i%2),hx('c0cbdc'))
+    if c['head'] is GIRL:
+        R=((4,3),(5,4),(6,4),(7,3),(4,5),(7,5),(3,4),(8,4)) if v else((8,1),(10,1),(9,2),(8,3),(10,3))
+        for i,j in R:px(im,hx0+i,hy0+j,hx('4fb7f0' if j==min(q[1] for q in R) or (i,j) in((5,4),(6,4)) else '0f7fc4'))
+    if c.get('plume'):
+        d_,m,l=[hx(q) for q in c['plume']]
+        P=[(5,-1,m),(6,-1,m),(5,-2,l),(6,-2,m),(5,-3,l),(6,-3,m),(4,-2,m),(7,-2,d_),(5,0,d_),(6,0,d_)]
+        if v:P+=[(5,y,m if y<6 else d_) for y in range(7)]+[(6,y,d_ if y>3 else m) for y in range(8)]+[(4,y,l) for y in range(4)]+[(7,y,d_) for y in range(1,5)]
+        for i,j,q in P:px(im,hx0+i,hy0+j,q)
+    return outline(im)
+def hero(row,anim,f):   # row = ("ชื่อ", ทิศ) · ท่าโจมตีมีเฉพาะหันข้าง
+    k,v=row
+    return frame(C[k],anim,f) if v=='side' else Image.new('RGBA',(CW,CH)) if anim=='attack' else turned(C[k],1 if v=='back' else 0,anim,f)
+
 # ---------------- มอนสเตอร์ในทุ่ง ----------------
 MW,MH,MX,MF=48,40,24,36
 SLIME=["......cccbbb......","....cccbbbbbbb....","...ccwbbbbbbbbb...","..ccwbbbbbbbbbbb..",".ccwbbbkbbbbkbbb..",".cbbbbbkbbbbkbbbb.",".cbbbbbbbyybbbbbb.","ccbbbbbbbyybbbbbba","cbbbbbbyyyyyybbbba","cbbbbbbyyyyyybbbba","bbbbbbbbbyybbbbbaa","abbbbbbbbyybbbbbaa",".aabbbbbbbbbbbaaa.","...aaaaaaaaaaaa..."]
@@ -354,5 +492,5 @@ def atlas(rows,anims,draw,w,h,name):
             for f in range(c): im.paste(draw(r,a,f),(x*w,y*h));x+=1
     im.save(os.path.join(OUT,name),optimize=True);print(name,im.size)
 if __name__=='__main__':
-    atlas(list(C),HERO_ANIMS,lambda k,a,f:frame(C[k],a,f),CW,CH,'heroes.png')
+    atlas([(k,v) for v in('side','front','back') for k in C],HERO_ANIMS,hero,CW,CH,'heroes.png')
     atlas('ABCDEFGHIJKLM',MON_ANIMS,mon,MW,MH,'field_mons.png')
